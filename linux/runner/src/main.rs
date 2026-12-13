@@ -26,6 +26,11 @@ const CHROME_CHANNEL: &str = "io.github.vyrovix.vfaqloss/window_chrome";
 const FILE_OPEN_CHANNEL: &str = "io.github.vyrovix.vfaqloss/file_open";
 const FILE_PICKER_CHANNEL: &str = "aqloss/file_picker";
 
+// Values from Flutter's public FlValueType enum in flutter_linux/fl_value.h.
+const FL_VALUE_TYPE_STRING: i32 = 4;
+const FL_VALUE_TYPE_LIST: i32 = 9;
+const FL_VALUE_TYPE_MAP: i32 = 10;
+
 #[repr(C)]
 struct FlDartProject(c_void);
 #[repr(C)]
@@ -96,6 +101,7 @@ struct FlutterApi {
     value_new_null: unsafe extern "C" fn() -> *mut FlValue,
     value_unref: unsafe extern "C" fn(*mut FlValue),
     value_lookup_string: unsafe extern "C" fn(*mut FlValue, *const c_char) -> *mut FlValue,
+    value_get_type: unsafe extern "C" fn(*mut FlValue) -> i32,
     value_get_string: unsafe extern "C" fn(*mut FlValue) -> *const c_char,
     value_get_length: unsafe extern "C" fn(*mut FlValue) -> usize,
     value_get_list_value: unsafe extern "C" fn(*mut FlValue, usize) -> *mut FlValue,
@@ -217,6 +223,10 @@ impl FlutterApi {
             value_lookup_string: symbol!(
                 "fl_value_lookup_string",
                 unsafe extern "C" fn(*mut FlValue, *const c_char) -> *mut FlValue
+            ),
+            value_get_type: symbol!(
+                "fl_value_get_type",
+                unsafe extern "C" fn(*mut FlValue) -> i32
             ),
             value_get_string: symbol!(
                 "fl_value_get_string",
@@ -591,11 +601,17 @@ unsafe fn value_string(api: &FlutterApi, args: *mut FlValue, key: &str) -> Optio
     if args.is_null() {
         return None;
     }
+    if !unsafe { value_has_type(api, args, FL_VALUE_TYPE_MAP) } {
+        return None;
+    }
     let key = CString::new(key).ok()?;
     // SAFETY: `args` is a live Flutter map from the active method call, and
     // `key` is a valid NUL-terminated string.
     let value = unsafe { (api.value_lookup_string)(args, key.as_ptr()) };
     if value.is_null() {
+        return None;
+    }
+    if !unsafe { value_has_type(api, value, FL_VALUE_TYPE_STRING) } {
         return None;
     }
     // SAFETY: `value` is a non-null value returned by Flutter's map lookup.
@@ -615,6 +631,9 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
     if args.is_null() {
         return Vec::new();
     }
+    if !unsafe { value_has_type(api, args, FL_VALUE_TYPE_MAP) } {
+        return Vec::new();
+    }
     let Ok(key) = CString::new(key) else {
         return Vec::new();
     };
@@ -624,6 +643,9 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
     if list.is_null() {
         return Vec::new();
     }
+    if !unsafe { value_has_type(api, list, FL_VALUE_TYPE_LIST) } {
+        return Vec::new();
+    }
     // SAFETY: `list` is a non-null Flutter list returned by the map lookup.
     let length = unsafe { (api.value_get_length)(list) };
     (0..length)
@@ -631,6 +653,9 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
             // SAFETY: `index` is within the list length just queried.
             let value = unsafe { (api.value_get_list_value)(list, index) };
             if value.is_null() {
+                return None;
+            }
+            if !unsafe { value_has_type(api, value, FL_VALUE_TYPE_STRING) } {
                 return None;
             }
             // SAFETY: `value` is a non-null list element owned by `list`.
@@ -646,6 +671,16 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
             )
         })
         .collect()
+}
+
+unsafe fn value_has_type(api: &FlutterApi, value: *mut FlValue, expected: i32) -> bool {
+    if value.is_null() {
+        return false;
+    }
+
+    // SAFETY: `value` is a live FlValue returned by the method-call argument
+    // map or one of its children. fl_value_get_type accepts any FlValue type.
+    unsafe { (api.value_get_type)(value) == expected }
 }
 
 #[derive(Clone, Copy)]

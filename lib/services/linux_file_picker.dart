@@ -55,9 +55,9 @@ class LinuxFilePicker {
     try {
       return await _channel.invokeMethod<String>(method, {
         'title': title,
-        'fileName': fileName,
         'extensions': extensions,
-        'initialDirectory': initialDirectory,
+        if (fileName != null) 'fileName': fileName,
+        if (initialDirectory != null) 'initialDirectory': initialDirectory,
       });
     } on PlatformException {
       return null;

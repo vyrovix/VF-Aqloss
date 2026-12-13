@@ -8,6 +8,7 @@ What changed in each Aqloss release, written for people who use the app.
 
 ### Fixed
 
+- [Linux|UI] Avoid passing nullable file-picker arguments to Flutter's string-value getter
 - [Linux|UI] Enable desktop portal integration for GTK file and folder pickers
 - [Linux|Audio] Enable CPAL's native PipeWire and PulseAudio backends and prefer the active sound server over direct ALSA default output
 
