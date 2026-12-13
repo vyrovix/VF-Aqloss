@@ -681,9 +681,10 @@ unsafe fn choose_file(
         )
     };
 
-    // GtkFileChooserNative delegates to org.freedesktop.portal.FileChooser
-    // whenever a desktop portal is available. This lets GNOME, KDE, and other
-    // portal backends provide their own picker, with GTK as the fallback.
+    // The runner enables GTK_USE_PORTAL before GTK initialization, so this
+    // native chooser uses the session's FileChooser portal when available.
+    // The desktop's configured portal backend provides the actual UI; GTK's
+    // built-in chooser remains the fallback when no portal is available.
     let dialog = gtk::FileChooserNative::new(
         Some(&title),
         Some(parent),
@@ -1001,6 +1002,19 @@ fn apply_hw_accel_pref() -> &'static str {
 }
 
 #[cfg(test)]
+mod gtk_portal_preference_tests {
+    use super::gtk_portal_preference_matches;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn portal_is_enabled_only_when_the_environment_is_set_to_one() {
+        assert!(gtk_portal_preference_matches(Some(OsStr::new("1"))));
+        assert!(!gtk_portal_preference_matches(None));
+        assert!(!gtk_portal_preference_matches(Some(OsStr::new("0"))));
+    }
+}
+
+#[cfg(test)]
 mod renderer_preference_tests {
     use super::renderer_from_hw_accel_preference;
 
@@ -1073,20 +1087,30 @@ mod fontconfig_path_tests {
     }
 }
 
+fn gtk_portal_preference_matches(value: Option<&OsStr>) -> bool {
+    value == Some(OsStr::new("1"))
+}
+
 fn restart_with_runtime_environment(
     renderer: &str,
     fontconfig: Option<(&std::path::Path, &std::path::Path)>,
 ) -> Result<()> {
     let renderer_matches =
         std::env::var_os("FLUTTER_LINUX_RENDERER").as_deref() == Some(OsStr::new(renderer));
+    let portal_matches =
+        gtk_portal_preference_matches(std::env::var_os("GTK_USE_PORTAL").as_deref());
     let mut command = Command::new(
         std::env::current_exe().context("cannot resolve executable path for environment setup")?,
     );
     command
         .args(std::env::args_os().skip(1))
-        .env("FLUTTER_LINUX_RENDERER", renderer);
+        .env("FLUTTER_LINUX_RENDERER", renderer)
+        .env("GTK_USE_PORTAL", "1");
 
-    let mut environment_matches = renderer_matches;
+    // GTK 3 otherwise uses its in-process GTK chooser for unsandboxed apps.
+    // Set this before gtk::init(): GTK caches the decision the first time a
+    // native chooser is shown, so changing it later would be too late.
+    let mut environment_matches = renderer_matches && portal_matches;
     if let Some((app_cache, config_path)) = fontconfig {
         environment_matches &=
             std::env::var_os("XDG_CACHE_HOME").as_deref() == Some(app_cache.as_os_str());
