@@ -498,14 +498,5 @@
   "about.engine": "Motore audio",
   "about.engine_value": "Rust · Symphonia",
   "about.backends": "Backend di output",
-  "about.backends_value": "CPAL · WASAPI",
-
-  "_browser": "",
-  "browser.cannot_open": "Impossibile aprire questa cartella",
-  "browser.missing": "Cartella inesistente",
-  "browser.parent": "Cartella superiore",
-  "browser.home": "Home",
-  "browser.path": "Percorso cartella",
-  "browser.empty": "Nessuna sottocartella",
-  "browser.use": "Usa questa cartella"
-  }
+  "about.backends_value": "CPAL · WASAPI"
+}

@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:aqloss/l10n/l10n.dart';
+import 'package:aqloss/services/linux_file_picker.dart';
 import 'package:aqloss/util/notices.dart';
-import 'package:aqloss/widgets/folder_browser_dialog.dart';
 import 'package:aqloss/widgets/q_toast.dart';
 import 'package:flutter/widgets.dart';
 
@@ -28,7 +28,7 @@ Future<void> addMusicFolderFromPicker(
 }) async {
   if (!context.mounted) return;
   try {
-    final path = await pickLibraryFolder(context);
+    final path = await pickLibraryFolder();
     if (path == null) return;
     await onAdded(path);
   } on DirectoryPickerException catch (e) {
@@ -36,8 +36,11 @@ Future<void> addMusicFolderFromPicker(
   }
 }
 
-Future<String?> pickLibraryFolder(BuildContext context) async {
-  final raw = await pickDirectory(context, dialogTitle: 'Select music folder');
+Future<String?> pickLibraryFolder({String? initialDirectory}) async {
+  final raw = await pickDirectory(
+    dialogTitle: 'Select music folder',
+    initialDirectory: initialDirectory,
+  );
   if (raw == null) return null;
   if (!await Directory(raw).exists()) {
     throw const DirectoryPickerException(kFolderPickFailedMessage);
@@ -45,12 +48,10 @@ Future<String?> pickLibraryFolder(BuildContext context) async {
   return raw;
 }
 
-Future<String?> pickDirectory(
-  BuildContext context, {
+Future<String?> pickDirectory({
   String dialogTitle = 'Select folder',
   String? initialDirectory,
-}) => FolderBrowserDialog.show(
-  context,
+}) => LinuxFilePicker.pickDirectory(
   title: dialogTitle,
   initialDirectory: initialDirectory,
 );

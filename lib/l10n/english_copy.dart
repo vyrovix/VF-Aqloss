@@ -470,11 +470,4 @@ const kEnglishCopy = <String, String>{
   'about.engine_value': 'Rust · Symphonia',
   'about.backends': 'Output backends',
   'about.backends_value': 'CPAL · WASAPI',
-  'browser.cannot_open': 'Cannot open this folder',
-  'browser.missing': 'Folder does not exist',
-  'browser.parent': 'Parent folder',
-  'browser.home': 'Home',
-  'browser.path': 'Folder path',
-  'browser.empty': 'No subfolders',
-  'browser.use': 'Use this folder',
 };

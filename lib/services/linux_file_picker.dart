@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 
 /// Native GTK file dialogs exposed by the Rust Linux runner.
+///
+/// GTK uses the active desktop's xdg-desktop-portal file chooser when one is
+/// available, and falls back to its built-in native dialog otherwise.
 class LinuxFilePicker {
   LinuxFilePicker._();
 
@@ -27,6 +30,16 @@ class LinuxFilePicker {
     title: title,
     fileName: fileName,
     extensions: extensions,
+    initialDirectory: initialDirectory,
+  );
+
+  static Future<String?> pickDirectory({
+    String title = 'Select folder',
+    String? initialDirectory,
+  }) => _show(
+    'pickDirectory',
+    title: title,
+    extensions: const [],
     initialDirectory: initialDirectory,
   );
 

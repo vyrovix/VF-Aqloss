@@ -8,6 +8,7 @@ What changed in each Aqloss release, written for people who use the app.
 
 ### Fixed
 
+- [Linux|UI] Use desktop-native file and folder pickers through GTK's xdg-desktop-portal integration when available
 - [Linux|Audio] Enable CPAL's native PipeWire and PulseAudio backends and prefer the active sound server over direct ALSA default output
 
 ---

@@ -11,8 +11,8 @@ depends=('gtk3' 'alsa-lib' 'pipewire' 'libpulse' 'xz' 'hicolor-icon-theme' 'liba
 optdepends=(
   'wireplumber: PipeWire session manager'
   'pipewire-pulse: PulseAudio compatibility server for other applications'
-  'zenity: folder picker on Hyprland and other compositors'
-  'kdialog: folder picker on KDE'
+  'xdg-desktop-portal: route file dialogs to the desktop environment (requires a portal backend)'
+  'xdg-desktop-portal-gtk: GTK file chooser backend for desktops without a dedicated portal backend'
 )
 provides=('aqloss')
 conflicts=('aqloss')

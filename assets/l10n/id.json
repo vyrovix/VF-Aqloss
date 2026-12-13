@@ -500,14 +500,5 @@
   "about.engine": "Mesin audio",
   "about.engine_value": "Rust · Symphonia",
   "about.backends": "Backend output",
-  "about.backends_value": "CPAL · WASAPI",
-
-  "_browser": "",
-  "browser.cannot_open": "Tidak bisa membuka folder ini",
-  "browser.missing": "Folder tidak ada",
-  "browser.parent": "Folder induk",
-  "browser.home": "Beranda",
-  "browser.path": "Path folder",
-  "browser.empty": "Tidak ada subfolder",
-  "browser.use": "Pakai folder ini"
+  "about.backends_value": "CPAL · WASAPI"
 }

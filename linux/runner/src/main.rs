@@ -432,18 +432,22 @@ unsafe extern "C" fn method_call_handler(
     // SAFETY: `call` is the live method call passed to this callback.
     let args = unsafe { (api.method_call_get_args)(call) };
 
-    // GTK's synchronous FileChooserDialog::run() starts a nested GLib event
-    // loop. Do not hold the RefCell borrow while it is open: window/focus
-    // signals can be dispatched by that nested loop and borrow the runner state.
+    // GTK's native chooser runs a nested GLib event loop. Do not hold the
+    // RefCell borrow while it is open: window/focus signals can be dispatched
+    // by that nested loop and borrow the runner state.
     if let ChannelKind::FilePicker = handler.kind {
         let result = match method.as_ref() {
             "pickFile" => {
                 // SAFETY: `args` belongs to the live Flutter method call.
-                unsafe { choose_file(&window, args, api, false) }
+                unsafe { choose_file(&window, args, api, FileDialogKind::Open) }
             }
             "saveFile" => {
                 // SAFETY: `args` belongs to the live Flutter method call.
-                unsafe { choose_file(&window, args, api, true) }
+                unsafe { choose_file(&window, args, api, FileDialogKind::Save) }
+            }
+            "pickDirectory" => {
+                // SAFETY: `args` belongs to the live Flutter method call.
+                unsafe { choose_file(&window, args, api, FileDialogKind::SelectFolder) }
             }
             _ => None,
         };
@@ -644,55 +648,63 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
         .collect()
 }
 
+#[derive(Clone, Copy)]
+enum FileDialogKind {
+    Open,
+    Save,
+    SelectFolder,
+}
+
 unsafe fn choose_file(
     parent: &gtk::ApplicationWindow,
     args: *mut FlValue,
     api: &'static FlutterApi,
-    save: bool,
+    kind: FileDialogKind,
 ) -> Option<*mut FlValue> {
-    // SAFETY: `args` is the live argument map from the active method call.
+    let (default_title, action, accept_label) = match kind {
+        FileDialogKind::Open => ("Open file", gtk::FileChooserAction::Open, "Open"),
+        FileDialogKind::Save => ("Save file", gtk::FileChooserAction::Save, "Save"),
+        FileDialogKind::SelectFolder => (
+            "Select folder",
+            gtk::FileChooserAction::SelectFolder,
+            "Select",
+        ),
+    };
+
+    // SAFETY: `args` is the live argument map from the active Flutter method call.
     let (title, suggested_name, initial_directory, extensions) = unsafe {
         (
-            value_string(api, args, "title").unwrap_or_else(|| {
-                if save {
-                    "Save file".into()
-                } else {
-                    "Open file".into()
-                }
-            }),
+            value_string(api, args, "title").unwrap_or_else(|| default_title.into()),
             value_string(api, args, "fileName"),
             value_string(api, args, "initialDirectory"),
             value_string_list(api, args, "extensions"),
         )
     };
 
-    let action = if save {
-        gtk::FileChooserAction::Save
-    } else {
-        gtk::FileChooserAction::Open
-    };
-    let accept_label = if save { "Save" } else { "Open" };
-    let dialog = gtk::FileChooserDialog::with_buttons(
+    // GtkFileChooserNative delegates to org.freedesktop.portal.FileChooser
+    // whenever a desktop portal is available. This lets GNOME, KDE, and other
+    // portal backends provide their own picker, with GTK as the fallback.
+    let dialog = gtk::FileChooserNative::new(
         Some(&title),
         Some(parent),
         action,
-        &[
-            ("Cancel", gtk::ResponseType::Cancel),
-            (accept_label, gtk::ResponseType::Accept),
-        ],
+        Some(accept_label),
+        Some("Cancel"),
     );
     dialog.set_modal(true);
     dialog.set_select_multiple(false);
-    if save {
+    if matches!(kind, FileDialogKind::Save) {
         dialog.set_do_overwrite_confirmation(true);
     }
     if let Some(folder) = initial_directory {
         let _ = dialog.set_current_folder(std::path::Path::new(&folder));
     }
-    if let Some(name) = suggested_name.as_deref() {
-        dialog.set_current_name(name);
+    if matches!(kind, FileDialogKind::Save) {
+        if let Some(name) = suggested_name.as_deref() {
+            dialog.set_current_name(name);
+        }
     }
-    if !extensions.is_empty() {
+    if !matches!(kind, FileDialogKind::SelectFolder) && !extensions.is_empty() {
         let filter = gtk::FileFilter::new();
         filter.set_name(Some("Supported files"));
         for extension in extensions {
@@ -706,10 +718,6 @@ unsafe fn choose_file(
     } else {
         None
     };
-    // `run` has finished and no callbacks retain the dialog. Hiding it and
-    // dropping this owned GTK wrapper releases the dialog without calling the
-    // unsafe low-level `destroy` API.
-    dialog.hide();
     match selected {
         Some(path) => CString::new(path.to_string_lossy().as_bytes())
             .ok()
