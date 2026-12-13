@@ -1025,8 +1025,7 @@ fn apply_hw_accel_pref() -> &'static str {
     let preference = data_home
         .as_ref()
         .map(|path| path.join(APP_ID).join("hw_accel"));
-    let legacy_preference = data_home
-        .map(|path| path.join(LEGACY_APP_ID).join("hw_accel"));
+    let legacy_preference = data_home.map(|path| path.join(LEGACY_APP_ID).join("hw_accel"));
     let stored_value = preference
         .and_then(|path| fs::read_to_string(path).ok())
         .or_else(|| legacy_preference.and_then(|path| fs::read_to_string(path).ok()));

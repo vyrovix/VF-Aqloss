@@ -144,10 +144,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
         // Right content pane
         Expanded(
-          child: _SettingsContent(
-            page: _page,
-            isDesktop: isDesktop,
-          ),
+          child: _SettingsContent(page: _page, isDesktop: isDesktop),
         ),
       ],
     );
@@ -575,10 +572,7 @@ class _NarrowSettings extends StatelessWidget {
             ],
           ],
         ),
-        body: _SettingsContent(
-          page: page,
-          isDesktop: isDesktop,
-        ),
+        body: _SettingsContent(page: page, isDesktop: isDesktop),
       );
     }
 
@@ -598,10 +592,7 @@ class _NarrowSettings extends StatelessWidget {
           color: aq.border,
         ),
         Expanded(
-          child: _SettingsContent(
-            page: page,
-            isDesktop: isDesktop,
-          ),
+          child: _SettingsContent(page: page, isDesktop: isDesktop),
         ),
       ],
     );
