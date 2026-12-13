@@ -75,7 +75,7 @@ class MediaControlService {
       try {
         final bytes = await backend.readAlbumArt(path: pathSnapshot);
         if (_lastArtPath == pathSnapshot && bytes != null) {
-          _lastArtBytes = Uint8List.fromList(bytes);
+          _lastArtBytes = bytes;
         }
       } catch (_) {}
     }

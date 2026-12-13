@@ -256,7 +256,10 @@ impl AudioOutput {
         let (prod, mut cons) = rb.split();
         let producer: SharedProducer = Arc::new(std::sync::Mutex::new(prod));
         let draining = Arc::new(AtomicBool::new(false));
-        let paused = Arc::new(AtomicBool::new(false));
+        // Keep the device stream stopped until playback actually begins. A
+        // continuously running silent PipeWire stream serves no purpose while
+        // the player is idle and can keep the audio graph active indefinitely.
+        let paused = Arc::new(AtomicBool::new(true));
         let draining_cb = draining.clone();
         let paused_cb = paused.clone();
 
@@ -274,9 +277,12 @@ impl AudioOutput {
                 anyhow::anyhow!(e)
             })?;
 
-        stream.play().map_err(|e| {
-            crate::logger::error_output(format!("stream.play() failed: {e}"));
-            anyhow::anyhow!(e)
+        // Some PipeWire/CPAL combinations can begin processing as soon as the
+        // stream is built. Explicitly pause it so an idle player does not keep
+        // an active audio graph and callback thread alive.
+        stream.pause().map_err(|e| {
+            crate::logger::error_output(format!("failed to pause new CPAL output stream: {e}"));
+            anyhow::anyhow!("failed to pause new CPAL output stream: {e}")
         })?;
 
         crate::logger::info_output(format!(
@@ -323,6 +329,30 @@ impl AudioOutput {
     }
 
     pub fn set_paused(&self, paused: bool) {
+        let was_paused = self.paused.load(Ordering::SeqCst);
+        if was_paused == paused {
+            return;
+        }
+
+        if let Some(AudioStream::Cpal(stream)) = self._stream.as_ref() {
+            use cpal::traits::StreamTrait;
+
+            let result = if paused {
+                stream.pause()
+            } else {
+                stream.play()
+            };
+            if let Err(err) = result {
+                crate::logger::error_output(format!(
+                    "failed to {} CPAL output stream: {err}",
+                    if paused { "pause" } else { "start" }
+                ));
+                return;
+            }
+        }
+
+        // The custom WASAPI stream uses the shared `paused` flag in its
+        // render thread, so no separate stream operation is needed there.
         self.paused.store(paused, Ordering::SeqCst);
     }
 }

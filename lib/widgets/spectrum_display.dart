@@ -33,6 +33,7 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
   late List<int> _peakHold;
 
   bool _fetchInFlight = false;
+  bool _reduceMotion = false;
   List<double> _lastRaw = [];
   Duration _lastFetch = Duration.zero;
 
@@ -48,16 +49,21 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
     _smoothed = List.filled(widget.barCount, 0.0);
     _peaks = List.filled(widget.barCount, 0.0);
     _peakHold = List.filled(widget.barCount, 0);
-    _ticker = createTicker(_onTick)..start();
+    // The spectrum is only sampled while audio is playing. Starting the
+    // ticker unconditionally would keep the UI animating while idle.
+    _ticker = createTicker(_onTick);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    if (reduce) {
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
       if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
+    } else if (
+        ref.read(settingsProvider).spectrumEnabled &&
+        ref.read(playerProvider).status == PlayerStatus.playing &&
+        !_ticker.isActive) {
       _ticker.start();
     }
   }
@@ -73,32 +79,67 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
 
     final settings = ref.read(settingsProvider);
     if (!settings.spectrumEnabled) {
-      if (_smoothed.any((v) => v > 0)) {
+      var hasVisibleData = false;
+      for (var i = 0; i < _smoothed.length; i++) {
+        if (_smoothed[i] > 0.0 || _peaks[i] > 0.0) {
+          hasVisibleData = true;
+          break;
+        }
+      }
+      if (hasVisibleData) {
         setState(() {
-          for (int i = 0; i < _smoothed.length; i++) {
+          for (var i = 0; i < _smoothed.length; i++) {
             _smoothed[i] = 0.0;
             _peaks[i] = 0.0;
             _peakHold[i] = 0;
           }
+          _smoothed = List<double>.from(_smoothed);
+          _peaks = List<double>.from(_peaks);
         });
       }
+      _ticker.stop();
       return;
     }
 
     final isPlaying = ref.read(playerProvider).status == PlayerStatus.playing;
 
     if (!isPlaying) {
-      bool changed = false;
-      final next = List<double>.generate(widget.barCount, (i) {
-        final v = _smoothed[i] * 0.88;
-        if (v > 0.001) changed = true;
-        return v < 0.001 ? 0.0 : v;
-      });
-      for (int i = 0; i < _peaks.length; i++) {
-        _peaks[i] = (_peaks[i] - _peakDecay * 2).clamp(0.0, 1.0);
-        if (_peaks[i] < _smoothed[i]) _peaks[i] = _smoothed[i];
+      var smoothedChanged = false;
+      var peaksChanged = false;
+
+      // Update the existing arrays in place and only copy them when their
+      // values actually change. Generating a new 48-item list on every idle
+      // frame caused continuous garbage even after the spectrum had faded out.
+      for (var i = 0; i < _smoothed.length; i++) {
+        final previous = _smoothed[i];
+        final decayed = previous * 0.88;
+        final next = decayed < 0.001 ? 0.0 : decayed;
+        if (next != previous) {
+          _smoothed[i] = next;
+          smoothedChanged = true;
+        }
+
+        final previousPeak = _peaks[i];
+        var nextPeak = (previousPeak - _peakDecay * 2)
+            .clamp(0.0, 1.0)
+            .toDouble();
+        if (nextPeak < previous) nextPeak = previous;
+        if (nextPeak != previousPeak) {
+          _peaks[i] = nextPeak;
+          peaksChanged = true;
+        }
       }
-      if (changed) setState(() => _smoothed = next);
+
+      if (smoothedChanged || peaksChanged) {
+        setState(() {
+          if (smoothedChanged) _smoothed = List<double>.from(_smoothed);
+          if (peaksChanged) _peaks = List<double>.from(_peaks);
+        });
+      } else {
+        // No playback and no remaining animation: stop scheduling 60-FPS
+        // callbacks. The provider listeners below restart the ticker on play.
+        _ticker.stop();
+      }
       return;
     }
 
@@ -149,6 +190,29 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<PlayerStatus>(
+      playerProvider.select((state) => state.status),
+      (_, status) {
+        if (status == PlayerStatus.playing &&
+            !_reduceMotion &&
+            ref.read(settingsProvider).spectrumEnabled &&
+            !_ticker.isActive) {
+          _ticker.start();
+        }
+      },
+    );
+    ref.listen<bool>(
+      settingsProvider.select((state) => state.spectrumEnabled),
+      (_, enabled) {
+        if (enabled &&
+            !_reduceMotion &&
+            ref.read(playerProvider).status == PlayerStatus.playing &&
+            !_ticker.isActive) {
+          _ticker.start();
+        }
+      },
+    );
+
     final settings = ref.watch(settingsProvider);
     final isPlaying = ref.watch(playerProvider).status == PlayerStatus.playing;
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:aqloss/src/rust/api.dart' as backend;
@@ -9,8 +10,11 @@ class DiscordService {
   static bool _enabled = false;
   static Timer? _refreshTimer;
   static Timer? _reconnectTimer;
-  static final Map<String, String> _artCache = {};
-  static final Map<String, String> _onlineArtCache = {};
+  static const int _maxTrackArtUrls = 256;
+  static const int _maxOnlineArtUrls = 128;
+  static final LinkedHashMap<String, String> _artCache = LinkedHashMap();
+  static final LinkedHashMap<String, String> _onlineArtCache =
+      LinkedHashMap();
   static String _lastFingerprint = '';
   static bool _discordErrored = false;
   static int _reconnectAttempts = 0;
@@ -196,19 +200,44 @@ class DiscordService {
     String artist,
     String album,
   ) async {
-    if (_artCache.containsKey(filePath)) return _artCache[filePath]!;
+    final cachedPathUrl = _readLru(_artCache, filePath);
+    if (cachedPathUrl != null) return cachedPathUrl;
 
     final cacheKey = '${artist.toLowerCase()}||${album.toLowerCase()}';
-    if (_onlineArtCache.containsKey(cacheKey)) {
-      final url = _onlineArtCache[cacheKey]!;
-      _artCache[filePath] = url;
+    final cachedAlbumUrl = _readLru(_onlineArtCache, cacheKey);
+    if (cachedAlbumUrl != null) {
+      final url = cachedAlbumUrl;
+      _writeLru(_artCache, filePath, url, _maxTrackArtUrls);
       return url;
     }
 
     final onlineUrl = await _fetchOnlineArtUrl(artist, album);
-    _onlineArtCache[cacheKey] = onlineUrl;
-    _artCache[filePath] = onlineUrl;
+    _writeLru(_onlineArtCache, cacheKey, onlineUrl, _maxOnlineArtUrls);
+    _writeLru(_artCache, filePath, onlineUrl, _maxTrackArtUrls);
     return onlineUrl;
+  }
+
+  static String? _readLru(
+    LinkedHashMap<String, String> cache,
+    String key,
+  ) {
+    if (!cache.containsKey(key)) return null;
+    final value = cache.remove(key)!;
+    cache[key] = value;
+    return value;
+  }
+
+  static void _writeLru(
+    LinkedHashMap<String, String> cache,
+    String key,
+    String value,
+    int limit,
+  ) {
+    cache.remove(key);
+    cache[key] = value;
+    while (cache.length > limit) {
+      cache.remove(cache.keys.first);
+    }
   }
 
   static Future<String> _fetchOnlineArtUrl(String artist, String album) async {

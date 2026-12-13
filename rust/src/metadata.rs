@@ -13,7 +13,62 @@ use std::{
 
 // LRU cache
 const CACHE_SIZE: usize = 128;
+const THUMB_CACHE_MAX_BYTES: usize = 16 * 1024 * 1024;
 const THUMB_SIZE: u32 = 300;
+
+struct ThumbnailCache {
+    entries: LruCache<String, Vec<u8>>,
+    bytes: usize,
+    max_entries: usize,
+    max_bytes: usize,
+}
+
+impl ThumbnailCache {
+    fn new(max_entries: usize, max_bytes: usize) -> Self {
+        Self {
+            entries: LruCache::new(NonZeroUsize::new(max_entries.max(1)).unwrap()),
+            bytes: 0,
+            max_entries: max_entries.max(1),
+            max_bytes,
+        }
+    }
+
+    fn get(&mut self, key: &str) -> Option<Vec<u8>> {
+        self.entries.get(key).cloned()
+    }
+
+    fn put(&mut self, key: String, value: Vec<u8>) {
+        if let Some(previous) = self.entries.pop(&key) {
+            self.bytes = self.bytes.saturating_sub(previous.capacity());
+        }
+
+        let value_bytes = value.capacity();
+        if value_bytes > self.max_bytes {
+            return;
+        }
+
+        // LruCache evicts by entry count; explicitly evict from the same LRU
+        // end until both the item-count and byte budgets can accommodate this
+        // thumbnail.
+        while self.entries.len() >= self.max_entries
+            || self.bytes.saturating_add(value_bytes) > self.max_bytes
+        {
+            let Some((_, evicted)) = self.entries.pop_lru() else {
+                break;
+            };
+            self.bytes = self.bytes.saturating_sub(evicted.capacity());
+        }
+
+        self.bytes = self.bytes.saturating_add(value_bytes);
+        self.entries.put(key, value);
+    }
+
+    fn remove(&mut self, key: &str) {
+        if let Some(removed) = self.entries.pop(key) {
+            self.bytes = self.bytes.saturating_sub(removed.capacity());
+        }
+    }
+}
 
 const COVER_STEMS: &[&str] = &[
     "cover",
@@ -26,17 +81,21 @@ const COVER_STEMS: &[&str] = &[
 
 const IMAGE_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "gif"];
 
-static THUMB_CACHE: std::sync::OnceLock<Mutex<LruCache<String, Vec<u8>>>> =
+static THUMB_CACHE: std::sync::OnceLock<Mutex<ThumbnailCache>> = std::sync::OnceLock::new();
+
+// Cache the selected cover *path*, not its image bytes. A single cover can be
+// several megabytes, so retaining 128 raw covers made memory usage depend on
+// the size of every album image visited during a listening session.
+static FOLDER_COVER_CACHE: std::sync::OnceLock<Mutex<LruCache<String, Option<PathBuf>>>> =
     std::sync::OnceLock::new();
 
-static FOLDER_COVER_CACHE: std::sync::OnceLock<Mutex<LruCache<String, Option<Vec<u8>>>>> =
-    std::sync::OnceLock::new();
-
-fn thumb_cache() -> &'static Mutex<LruCache<String, Vec<u8>>> {
-    THUMB_CACHE.get_or_init(|| Mutex::new(LruCache::new(NonZeroUsize::new(CACHE_SIZE).unwrap())))
+fn thumb_cache() -> &'static Mutex<ThumbnailCache> {
+    THUMB_CACHE.get_or_init(|| {
+        Mutex::new(ThumbnailCache::new(CACHE_SIZE, THUMB_CACHE_MAX_BYTES))
+    })
 }
 
-fn folder_cover_cache() -> &'static Mutex<LruCache<String, Option<Vec<u8>>>> {
+fn folder_cover_cache() -> &'static Mutex<LruCache<String, Option<PathBuf>>> {
     FOLDER_COVER_CACHE
         .get_or_init(|| Mutex::new(LruCache::new(NonZeroUsize::new(CACHE_SIZE).unwrap())))
 }
@@ -117,22 +176,25 @@ fn find_local_cover(audio_path: &Path) -> Option<Vec<u8>> {
     let dir = audio_path.parent()?;
     let dir_key = dir.to_string_lossy().into_owned();
 
-    {
+    let cover_path = {
         let mut cache = folder_cover_cache().lock().unwrap();
-        if let Some(cached) = cache.get(&dir_key) {
-            return cached.clone();
-        }
+        cache.get(&dir_key).cloned()
     }
+    .unwrap_or_else(|| {
+        let found = find_local_cover_path_uncached(dir);
+        folder_cover_cache()
+            .lock()
+            .unwrap()
+            .put(dir_key, found.clone());
+        found
+    });
 
-    let cover = find_local_cover_uncached(dir);
-    folder_cover_cache()
-        .lock()
-        .unwrap()
-        .put(dir_key, cover.clone());
-    cover
+    // Read bytes only for the current request. The cache retains paths, not
+    // decoded/compressed artwork from every previously visited album folder.
+    cover_path.and_then(|path| std::fs::read(path).ok())
 }
 
-fn find_local_cover_uncached(dir: &Path) -> Option<Vec<u8>> {
+fn find_local_cover_path_uncached(dir: &Path) -> Option<PathBuf> {
     let entries: Vec<_> = std::fs::read_dir(dir)
         .ok()?
         .filter_map(|e| e.ok())
@@ -140,7 +202,7 @@ fn find_local_cover_uncached(dir: &Path) -> Option<Vec<u8>> {
 
     for stem in COVER_STEMS {
         if let Some(path) = find_image_with_stem(&entries, stem) {
-            return std::fs::read(path).ok();
+            return Some(path);
         }
     }
 
@@ -157,7 +219,7 @@ fn find_local_cover_uncached(dir: &Path) -> Option<Vec<u8>> {
         .collect();
     images.sort();
 
-    images.first().and_then(|path| std::fs::read(path).ok())
+    images.into_iter().next()
 }
 
 fn find_image_with_stem(entries: &[std::fs::DirEntry], stem: &str) -> Option<PathBuf> {
@@ -186,7 +248,7 @@ pub fn read_album_art_thumbnail(path: &str) -> Result<Option<Vec<u8>>> {
     {
         let mut cache = thumb_cache().lock().unwrap();
         if let Some(cached) = cache.get(path) {
-            return Ok(Some(cached.clone()));
+            return Ok(Some(cached));
         }
     }
 
@@ -207,7 +269,7 @@ pub fn read_album_art_thumbnail(path: &str) -> Result<Option<Vec<u8>>> {
 
 // Evict a path from the thumbnail cache
 pub fn evict_thumbnail_cache(path: &str) {
-    thumb_cache().lock().unwrap().pop(path);
+    thumb_cache().lock().unwrap().remove(path);
 }
 
 fn make_thumbnail(raw: &[u8]) -> Result<Vec<u8>> {
@@ -293,8 +355,10 @@ mod tests {
         write_file(&dir.join("Cover.JPG"), b"named-cover");
         write_file(&dir.join("track.mp3"), b"dummy");
 
-        let art = find_local_cover_uncached(&dir);
-        assert_eq!(art.as_deref(), Some(b"named-cover".as_slice()));
+        let art_path = find_local_cover_path_uncached(&dir).unwrap();
+        assert_eq!(art_path, dir.join("Cover.JPG"));
+        let art = fs::read(art_path).unwrap();
+        assert_eq!(art.as_slice(), b"named-cover");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -340,14 +404,46 @@ mod tests {
     }
 
     #[test]
+    fn thumbnail_cache_evicts_oldest_entries_to_respect_byte_budget() {
+        let mut cache = ThumbnailCache::new(8, 5);
+        cache.put("first".to_string(), vec![1; 2]);
+        cache.put("second".to_string(), vec![2; 2]);
+
+        // Refresh first so second becomes the least-recently-used entry.
+        assert_eq!(cache.get("first"), Some(vec![1; 2]));
+        cache.put("third".to_string(), vec![3; 2]);
+
+        assert!(cache.get("first").is_some());
+        assert!(cache.get("second").is_none());
+        assert!(cache.get("third").is_some());
+        assert_eq!(cache.bytes, 4);
+
+        // An item larger than the cache budget is not retained.
+        cache.put("too-large".to_string(), vec![4; 6]);
+        assert!(cache.get("too-large").is_none());
+        assert_eq!(cache.bytes, 4);
+
+        let mut count_limited = ThumbnailCache::new(2, 100);
+        count_limited.put("a".to_string(), vec![1]);
+        count_limited.put("b".to_string(), vec![2]);
+        assert!(count_limited.get("a").is_some());
+        count_limited.put("c".to_string(), vec![3]);
+        assert!(count_limited.get("a").is_some());
+        assert!(count_limited.get("b").is_none());
+        assert!(count_limited.get("c").is_some());
+    }
+
+    #[test]
     fn falls_back_to_first_image_in_folder() {
         let dir = std::env::temp_dir().join("aqloss_art_first");
         let _ = fs::remove_dir_all(&dir);
         write_file(&dir.join("zzz.png"), b"later");
         write_file(&dir.join("aaa.png"), b"first");
 
-        let art = find_local_cover_uncached(&dir);
-        assert_eq!(art.as_deref(), Some(b"first".as_slice()));
+        let art_path = find_local_cover_path_uncached(&dir).unwrap();
+        assert_eq!(art_path, dir.join("aaa.png"));
+        let art = fs::read(art_path).unwrap();
+        assert_eq!(art.as_slice(), b"first");
         let _ = fs::remove_dir_all(&dir);
     }
 }

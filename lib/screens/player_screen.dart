@@ -548,7 +548,7 @@ class _AlbumArtCardState extends ConsumerState<_AlbumArtCard> {
       final bytes = await backend.readAlbumArt(path: path);
       if (mounted && _loadedPath == path) {
         setState(
-          () => _artBytes = bytes != null ? Uint8List.fromList(bytes) : null,
+          () => _artBytes = bytes != null ? bytes : null,
         );
       }
     } catch (_) {
@@ -581,7 +581,11 @@ class _AlbumArtCardState extends ConsumerState<_AlbumArtCard> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Image.memory(_artBytes!, fit: BoxFit.cover),
+                      child: Image.memory(
+                        _artBytes!,
+                        fit: BoxFit.cover,
+                        cacheWidth: 1024,
+                      ),
                     ),
                     Positioned.fill(
                       child: Container(
@@ -632,7 +636,11 @@ class _AlbumArtCardState extends ConsumerState<_AlbumArtCard> {
             ),
             clipBehavior: Clip.antiAlias,
             child: _artBytes != null
-                ? Image.memory(_artBytes!, fit: BoxFit.cover)
+                ? Image.memory(
+                    _artBytes!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 1024,
+                  )
                 : Center(
                     child: Icon(
                       Icons.music_note_rounded,

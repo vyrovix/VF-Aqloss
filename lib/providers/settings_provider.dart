@@ -6,6 +6,7 @@ import 'package:aqloss/services/gpu_pref.dart';
 import 'package:aqloss/theme/ui_framework.dart';
 import 'package:aqloss/util/eq_presets.dart';
 import 'package:aqloss/util/playback_speed.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:aqloss/services/preferences_store.dart';
 
@@ -137,6 +138,11 @@ const _kCloseToTray = 'aqloss_close_to_tray';
 const _kReduceMotion = 'aqloss_reduce_motion';
 const _kShowTitleBar = 'aqloss_show_titlebar';
 const _kLanguage = 'aqloss_language';
+const _kArtworkCacheMaxMb = 'aqloss_artwork_cache_max_mb';
+const _kArtworkCacheMaxImages = 'aqloss_artwork_cache_max_images';
+
+const artworkCacheMbOptions = [16, 32, 64, 128, 256];
+const artworkCacheImageOptions = [8, 16, 32, 64];
 
 bool showInAppTitleBar({required bool linux, required bool showTitleBar}) =>
     !linux || showTitleBar;
@@ -186,6 +192,8 @@ class SettingsState {
   final bool reduceMotion;
   final bool showTitleBar;
   final String language;
+  final int artworkCacheMaxMb;
+  final int artworkCacheMaxImages;
   final bool loaded;
 
   const SettingsState({
@@ -233,6 +241,8 @@ class SettingsState {
     this.reduceMotion = false,
     this.showTitleBar = true,
     this.language = '',
+    this.artworkCacheMaxMb = 64,
+    this.artworkCacheMaxImages = 32,
     this.loaded = false,
   });
 
@@ -319,6 +329,8 @@ class SettingsState {
     bool? reduceMotion,
     bool? showTitleBar,
     String? language,
+    int? artworkCacheMaxMb,
+    int? artworkCacheMaxImages,
     bool? loaded,
   }) => SettingsState(
     outputMode: outputMode ?? this.outputMode,
@@ -374,6 +386,9 @@ class SettingsState {
     reduceMotion: reduceMotion ?? this.reduceMotion,
     showTitleBar: showTitleBar ?? this.showTitleBar,
     language: language ?? this.language,
+    artworkCacheMaxMb: artworkCacheMaxMb ?? this.artworkCacheMaxMb,
+    artworkCacheMaxImages:
+        artworkCacheMaxImages ?? this.artworkCacheMaxImages,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -456,9 +471,26 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       reduceMotion: p.getBool(_kReduceMotion) ?? false,
       showTitleBar: p.getBool(_kShowTitleBar) ?? true,
       language: p.getString(_kLanguage) ?? '',
+      artworkCacheMaxMb: artworkCacheMbOptions.contains(
+        p.getInt(_kArtworkCacheMaxMb),
+      )
+          ? p.getInt(_kArtworkCacheMaxMb)!
+          : 64,
+      artworkCacheMaxImages: artworkCacheImageOptions.contains(
+        p.getInt(_kArtworkCacheMaxImages),
+      )
+          ? p.getInt(_kArtworkCacheMaxImages)!
+          : 32,
       loaded: true,
     );
+    _applyArtworkCacheLimits();
     await GpuPref.write(state.hardwareAcceleration);
+  }
+
+  void _applyArtworkCacheLimits() {
+    final cache = PaintingBinding.instance.imageCache;
+    cache.maximumSize = state.artworkCacheMaxImages;
+    cache.maximumSizeBytes = state.artworkCacheMaxMb * 1024 * 1024;
   }
 
   Future<void> _save() async {
@@ -526,6 +558,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       p.setBool(_kReduceMotion, state.reduceMotion),
       p.setBool(_kShowTitleBar, state.showTitleBar),
       p.setString(_kLanguage, state.language),
+      p.setInt(_kArtworkCacheMaxMb, state.artworkCacheMaxMb),
+      p.setInt(_kArtworkCacheMaxImages, state.artworkCacheMaxImages),
     ]);
   }
 
@@ -843,8 +877,23 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     _save();
   }
 
+  void setArtworkCacheMaxMb(int value) {
+    if (!artworkCacheMbOptions.contains(value)) return;
+    state = state.copyWith(artworkCacheMaxMb: value);
+    _applyArtworkCacheLimits();
+    _save();
+  }
+
+  void setArtworkCacheMaxImages(int value) {
+    if (!artworkCacheImageOptions.contains(value)) return;
+    state = state.copyWith(artworkCacheMaxImages: value);
+    _applyArtworkCacheLimits();
+    _save();
+  }
+
   Future<void> applyBackup(SettingsState next) async {
     state = next.copyWith(loaded: true);
+    _applyArtworkCacheLimits();
     await _save();
     await GpuPref.write(state.hardwareAcceleration);
   }

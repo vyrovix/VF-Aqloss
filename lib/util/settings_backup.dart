@@ -99,6 +99,8 @@ Map<String, dynamic> settingsToJson(SettingsState s) => {
   'reduceMotion': s.reduceMotion,
   'showTitleBar': s.showTitleBar,
   'language': s.language,
+  'artworkCacheMaxMb': s.artworkCacheMaxMb,
+  'artworkCacheMaxImages': s.artworkCacheMaxImages,
 };
 
 SettingsState settingsFromJson(
@@ -141,6 +143,22 @@ SettingsState settingsFromJson(
     if (gainsRaw is List)
       for (final g in gainsRaw) ?_eqGainOrNull(g),
   ];
+  final artworkCacheMaxMbRaw = _finiteNumberOrNull(
+    json['artworkCacheMaxMb'],
+  );
+  final artworkCacheMaxImagesRaw = _finiteNumberOrNull(
+    json['artworkCacheMaxImages'],
+  );
+  final artworkCacheMaxMb = artworkCacheMbOptions.any(
+    (value) => value == artworkCacheMaxMbRaw,
+  )
+      ? artworkCacheMaxMbRaw!.toInt()
+      : null;
+  final artworkCacheMaxImages = artworkCacheImageOptions.any(
+    (value) => value == artworkCacheMaxImagesRaw,
+  )
+      ? artworkCacheMaxImagesRaw!.toInt()
+      : null;
 
   return SettingsState(
     outputMode:
@@ -212,6 +230,13 @@ SettingsState settingsFromJson(
     reduceMotion: _boolOr(json['reduceMotion'], false),
     showTitleBar: _boolOr(json['showTitleBar'], true),
     language: _stringOrNull(json['language']) ?? '',
+    artworkCacheMaxMb: artworkCacheMbOptions.contains(artworkCacheMaxMb)
+        ? artworkCacheMaxMb!
+        : 64,
+    artworkCacheMaxImages:
+        artworkCacheImageOptions.contains(artworkCacheMaxImages)
+        ? artworkCacheMaxImages!
+        : 32,
     loaded: true,
   );
 }

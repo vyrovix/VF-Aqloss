@@ -530,7 +530,7 @@ class _AlbumThumbState extends State<_AlbumThumb> {
       final bytes = await backend.readAlbumArtThumbnail(path: widget.path);
       if (mounted) {
         setState(() {
-          _art = bytes != null ? Uint8List.fromList(bytes) : null;
+          _art = bytes != null ? bytes : null;
           _loaded = true;
         });
       }
@@ -661,7 +661,7 @@ class _AlbumCardState extends State<_AlbumCard>
       );
       if (mounted) {
         setState(() {
-          _art = bytes != null ? Uint8List.fromList(bytes) : null;
+          _art = bytes != null ? bytes : null;
           _artLoaded = true;
         });
       }
@@ -924,7 +924,7 @@ class _AlbumDetailScreenState extends ConsumerState<_AlbumDetailScreen>
       );
       if (mounted) {
         setState(() {
-          _art = bytes != null ? Uint8List.fromList(bytes) : null;
+          _art = bytes != null ? bytes : null;
           _artLoaded = true;
         });
       }

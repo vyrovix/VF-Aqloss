@@ -77,10 +77,10 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
     }
     _loadedPath = path;
     try {
-      final bytes = await backend.readAlbumArt(path: path);
+      final bytes = await backend.readAlbumArtThumbnail(path: path);
       if (mounted && _loadedPath == path) {
         setState(
-          () => _artBytes = bytes != null ? Uint8List.fromList(bytes) : null,
+          () => _artBytes = bytes != null ? bytes : null,
         );
       }
     } catch (_) {
@@ -655,7 +655,11 @@ class _ArtBox extends StatelessWidget {
     ),
     clipBehavior: Clip.antiAlias,
     child: artBytes != null
-        ? Image.memory(artBytes!, fit: BoxFit.cover)
+        ? Image.memory(
+            artBytes!,
+            fit: BoxFit.cover,
+            cacheWidth: 128,
+          )
         : Center(
             child: Icon(
               Icons.music_note_rounded,

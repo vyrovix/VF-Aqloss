@@ -20,6 +20,10 @@ class AudioService {
   static void Function(String? newDefaultDeviceId)? onDeviceChanged;
   static Timer? _deviceWatchdog;
   static bool _reinitingForDevice = false;
+  // A Dart timeout does not cancel the underlying Rust/CPAL enumeration.
+  // Keep this set until the native future really completes so a stalled call
+  // cannot cause an unbounded queue of additional native enumerations.
+  static bool _deviceEnumerationInFlight = false;
   static List<String> _lastDeviceIds = [];
   static String? _lastDefaultId;
 
@@ -72,48 +76,82 @@ class AudioService {
   static void _startDeviceWatchdog() {
     _deviceWatchdog?.cancel();
     _deviceChangePendingCount = 0;
-    _deviceWatchdog = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (_reinitingForDevice || _recovering) return;
-      try {
-        final devices = await Future(
-          () => backend.enumerateAudioDevices(),
-        ).timeout(const Duration(seconds: 3));
 
-        final ids = devices.map((d) => d.id).toList()..sort();
-        final defaultId = devices.where((d) => d.isDefault).firstOrNull?.id;
+    // Device topology changes are infrequent; polling every few seconds causes
+    // needless native PipeWire/ALSA enumeration for the lifetime of the app.
+    _deviceWatchdog = Timer.periodic(const Duration(seconds: 60), (_) {
+      unawaited(_checkDeviceChanges());
+    });
 
-        if (_lastDeviceIds.isEmpty) {
+    // Take the initial snapshot immediately rather than waiting for the first
+    // periodic tick. Later checks are throttled to once per minute.
+    unawaited(_checkDeviceChanges());
+  }
+
+  static Future<void> _checkDeviceChanges() async {
+    if (_reinitingForDevice || _recovering || _deviceEnumerationInFlight) {
+      return;
+    }
+
+    _deviceEnumerationInFlight = true;
+    late final Future<List<backend.AudioDeviceInfo>> enumeration;
+    try {
+      enumeration = backend.enumerateAudioDevices();
+    } catch (_) {
+      _deviceEnumerationInFlight = false;
+      return;
+    }
+
+    // Future.timeout only stops waiting; it does not cancel the Rust call.
+    // Release the single-flight guard only when that native call completes.
+    unawaited(
+      enumeration.then<void>(
+        (_) {
+          _deviceEnumerationInFlight = false;
+        },
+        onError: (Object _, StackTrace __) {
+          _deviceEnumerationInFlight = false;
+        },
+      ),
+    );
+
+    try {
+      final devices = await enumeration.timeout(const Duration(seconds: 10));
+      final ids = devices.map((d) => d.id).toList()..sort();
+      final defaultId = devices.where((d) => d.isDefault).firstOrNull?.id;
+
+      if (_lastDeviceIds.isEmpty) {
+        _lastDeviceIds = ids;
+        _lastDefaultId = defaultId;
+        _deviceChangePendingCount = 0;
+        return;
+      }
+
+      final idsChanged = ids.join(',') != _lastDeviceIds.join(',');
+      final defaultChanged = defaultId != _lastDefaultId;
+
+      if (defaultChanged) {
+        _deviceChangePendingCount++;
+        if (_deviceChangePendingCount >= _kDeviceChangeDebounce) {
+          Logger.debugAudioService(
+            'device change confirmed (${_deviceChangePendingCount}x) '
+            '- default: $_lastDefaultId → $defaultId',
+          );
           _lastDeviceIds = ids;
           _lastDefaultId = defaultId;
           _deviceChangePendingCount = 0;
-          return;
+          onDeviceChanged?.call(defaultId);
         }
-
-        final idsChanged = ids.join(',') != _lastDeviceIds.join(',');
-        final defaultChanged = defaultId != _lastDefaultId;
-
-        if (defaultChanged) {
-          _deviceChangePendingCount++;
-          if (_deviceChangePendingCount >= _kDeviceChangeDebounce) {
-            Logger.debugAudioService(
-              'device change confirmed (${_deviceChangePendingCount}x) '
-              '- default: $_lastDefaultId → $defaultId',
-            );
-            _lastDeviceIds = ids;
-            _lastDefaultId = defaultId;
-            _deviceChangePendingCount = 0;
-            onDeviceChanged?.call(defaultId);
-          }
-        } else {
-          if (idsChanged) {
-            _lastDeviceIds = ids;
-          }
-          _deviceChangePendingCount = 0;
+      } else {
+        if (idsChanged) {
+          _lastDeviceIds = ids;
         }
-      } catch (_) {
-        // Enumeration can fail during transitions
+        _deviceChangePendingCount = 0;
       }
-    });
+    } catch (_) {
+      // Enumeration can fail during transitions. If it timed out, the
+      // single-flight guard remains set until its native operation ends.
+    }
   }
 
   // Init

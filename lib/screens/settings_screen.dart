@@ -1564,6 +1564,38 @@ class _DisplayPane extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
+        _SettingsCard(
+          children: [
+            _PickerRow(
+              icon: Icons.storage_rounded,
+              title: tr('display.art_cache_size'),
+              subtitle: tr('display.art_cache_size_sub'),
+              options: [
+                for (final mb in artworkCacheMbOptions) '$mb MB',
+              ],
+              selected: artworkCacheMbOptions.indexOf(s.artworkCacheMaxMb),
+              onChanged: (i) => n.setArtworkCacheMaxMb(
+                artworkCacheMbOptions[i],
+              ),
+            ),
+            _Div(),
+            _PickerRow(
+              icon: Icons.collections_outlined,
+              title: tr('display.art_cache_items'),
+              subtitle: tr('display.art_cache_items_sub'),
+              options: [
+                for (final count in artworkCacheImageOptions) '$count',
+              ],
+              selected: artworkCacheImageOptions.indexOf(
+                s.artworkCacheMaxImages,
+              ),
+              onChanged: (i) => n.setArtworkCacheMaxImages(
+                artworkCacheImageOptions[i],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         const _AccentColorCard(),
       ],
     );

@@ -50,7 +50,7 @@ class _MobileNowPlayingState extends ConsumerState<MobileNowPlaying> {
     try {
       final bytes = await backend.readAlbumArt(path: path);
       if (mounted && _path == path) {
-        setState(() => _art = bytes != null ? Uint8List.fromList(bytes) : null);
+        setState(() => _art = bytes != null ? bytes : null);
       }
     } catch (_) {
       if (mounted) setState(() => _art = null);
@@ -115,7 +115,11 @@ class _MobileNowPlayingState extends ConsumerState<MobileNowPlaying> {
                 imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
                 child: Opacity(
                   opacity: isM3 ? 0.28 : 0.22,
-                  child: Image.memory(_art!, fit: BoxFit.cover),
+                  child: Image.memory(
+                    _art!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 1024,
+                  ),
                 ),
               ),
             ),
@@ -297,7 +301,11 @@ class _Art extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: bytes != null
-            ? Image.memory(bytes!, fit: BoxFit.cover)
+            ? Image.memory(
+                bytes!,
+                fit: BoxFit.cover,
+                cacheWidth: 1024,
+              )
             : ColoredBox(
                 color: placeholder,
                 child: Center(

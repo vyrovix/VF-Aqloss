@@ -44,7 +44,7 @@ class _NowPlayingHeaderState extends ConsumerState<NowPlayingHeader> {
       final bytes = await backend.readAlbumArt(path: path);
       if (mounted && _loadedPath == path) {
         setState(
-          () => _artBytes = bytes != null ? Uint8List.fromList(bytes) : null,
+          () => _artBytes = bytes != null ? bytes : null,
         );
       }
     } catch (_) {
@@ -84,7 +84,11 @@ class _NowPlayingHeaderState extends ConsumerState<NowPlayingHeader> {
             fit: StackFit.expand,
             children: [
               if (_artBytes != null) ...[
-                Image.memory(_artBytes!, fit: BoxFit.cover),
+                Image.memory(
+                  _artBytes!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 512,
+                ),
                 BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                   child: Container(color: bg.withValues(alpha: 0.62)),
@@ -113,7 +117,11 @@ class _NowPlayingHeaderState extends ConsumerState<NowPlayingHeader> {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: _artBytes != null
-                          ? Image.memory(_artBytes!, fit: BoxFit.cover)
+                          ? Image.memory(
+                              _artBytes!,
+                              fit: BoxFit.cover,
+                              cacheWidth: 512,
+                            )
                           : Container(
                               color: onSurface.withValues(alpha: 0.06),
                               child: Center(

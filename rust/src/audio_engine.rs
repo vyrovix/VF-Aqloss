@@ -865,6 +865,17 @@ impl AudioEngine {
             wait_stopped(&f);
         }
         let mut e = arc.lock().unwrap();
+        // Discard any queued samples before stopping the output stream. This
+        // also makes stop() safe when the stream was already paused.
+        e.output.set_paused(false);
+        e.output.start_drain();
+        let drain_deadline = std::time::Instant::now() + Duration::from_millis(300);
+        while e.output.ring_vacant() < e.output.ring_capacity()
+            && std::time::Instant::now() < drain_deadline
+        {
+            thread::sleep(Duration::from_millis(2));
+        }
+        e.output.set_paused(true);
         e.output.stop_drain();
         e.decoder = None;
         e.next_decoder = None;
@@ -1349,6 +1360,9 @@ fn decode_loop(
                 }
                 logger::info_audio("decode_loop: track finished - clean exit");
                 set_playing_flag(&flags, false);
+                if let Ok(engine) = engine_arc.lock() {
+                    engine.output.set_paused(true);
+                }
                 flags.alive.store(false, Ordering::Release);
                 break;
             }
@@ -1357,6 +1371,9 @@ fn decode_loop(
                 logger::error_audio(format!("decode_loop: fatal decoder error: {e}"));
                 died_flag.store(true, Ordering::Release);
                 set_playing_flag(&flags, false);
+                if let Ok(engine) = engine_arc.lock() {
+                    engine.output.set_paused(true);
+                }
                 flags.alive.store(false, Ordering::Release);
                 break;
             }

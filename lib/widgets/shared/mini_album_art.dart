@@ -68,7 +68,7 @@ class _MiniAlbumArtState extends State<MiniAlbumArt> {
       final bytes = await backend.readAlbumArtThumbnail(path: path);
       if (mounted && _loadedPath == path) {
         setState(
-          () => _artBytes = bytes != null ? Uint8List.fromList(bytes) : null,
+          () => _artBytes = bytes != null ? bytes : null,
         );
       }
     } catch (_) {
