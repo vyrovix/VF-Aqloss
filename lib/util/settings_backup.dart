@@ -143,20 +143,16 @@ SettingsState settingsFromJson(
     if (gainsRaw is List)
       for (final g in gainsRaw) ?_eqGainOrNull(g),
   ];
-  final artworkCacheMaxMbRaw = _finiteNumberOrNull(
-    json['artworkCacheMaxMb'],
-  );
+  final artworkCacheMaxMbRaw = _finiteNumberOrNull(json['artworkCacheMaxMb']);
   final artworkCacheMaxImagesRaw = _finiteNumberOrNull(
     json['artworkCacheMaxImages'],
   );
-  final artworkCacheMaxMb = artworkCacheMbOptions.any(
-    (value) => value == artworkCacheMaxMbRaw,
-  )
+  final artworkCacheMaxMb =
+      artworkCacheMbOptions.any((value) => value == artworkCacheMaxMbRaw)
       ? artworkCacheMaxMbRaw!.toInt()
       : null;
-  final artworkCacheMaxImages = artworkCacheImageOptions.any(
-    (value) => value == artworkCacheMaxImagesRaw,
-  )
+  final artworkCacheMaxImages =
+      artworkCacheImageOptions.any((value) => value == artworkCacheMaxImagesRaw)
       ? artworkCacheMaxImagesRaw!.toInt()
       : null;
 

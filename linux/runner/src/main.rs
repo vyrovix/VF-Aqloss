@@ -1,5 +1,9 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[path = "../../../rust/src/core.rs"]
+mod rust_core;
+pub use rust_core::*;
+
 use anyhow::{Context, Result, bail};
 use gio::prelude::*;
 use glib::translate::from_glib_full;

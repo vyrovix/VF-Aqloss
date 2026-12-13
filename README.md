@@ -90,7 +90,7 @@ The selected Cargo profile controls both the Rust build and the Flutter build mo
 | `cargo build --profile release` | `release` | `release` | Builds Aqloss without launching it |
 | `cargo build --profile fullnative` | `fullnative` | `release` | Builds Aqloss without launching it |
 
-After `cargo build`, launch the executable in the corresponding profile directory, for example `target/fullnative/Aqloss`. The Flutter runtime is staged alongside it: `data/` contains the ICU data and Flutter assets, `lib/` contains the Flutter engine and (for release builds) the AOT app library, and `libaqloss_rust_core.so` is beside the executable. This directory can be copied or used as the application directory; it does not require Flutter to be installed on the machine that runs the built application.
+After `cargo build`, launch the executable in the corresponding profile directory, for example `target/fullnative/Aqloss`. The Flutter runtime is staged alongside it: `data/` contains the ICU data and Flutter assets, and `lib/` contains the Flutter engine and (for release builds) the AOT app library. The Rust FFI bridge is compiled into the `Aqloss` executable and exported for Dart FFI, so the runtime does not need a separate `libaqloss_rust_core.so` file. This directory can be copied or used as the application directory; it does not require Flutter to be installed on the machine that runs the built application.
 
 The build script follows custom Cargo profile `inherits` settings when selecting Flutter debug or release mode. To create the conventional bundle directory used by the Linux packaging scripts after a fullnative build, run:
 

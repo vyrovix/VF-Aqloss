@@ -37,9 +37,8 @@ class AudioService {
           _recovering = true;
           Logger.debugAudioService('FREEZE detected - recovering engine');
           try {
-            await Future(
-              () => backend.recoverEngine(),
-            ).timeout(const Duration(seconds: 6));
+            await Future(() => backend.recoverEngine())
+                .timeout(const Duration(seconds: 6));
             _engineReady = true;
             Logger.debugAudioService('recoverEngine() OK');
             onFreezeDetected?.call();

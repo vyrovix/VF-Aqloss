@@ -6,7 +6,6 @@ BUNDLE="${2:-build/linux/x64/release/bundle}"
 
 required=(
   "${PROFILE_DIR}/Aqloss"
-  "${PROFILE_DIR}/libaqloss_rust_core.so"
   "${PROFILE_DIR}/lib/libflutter_linux_gtk.so"
   "${PROFILE_DIR}/data/icudtl.dat"
   "${PROFILE_DIR}/data/flutter_assets"
@@ -22,7 +21,6 @@ done
 rm -rf "${BUNDLE}"
 mkdir -p "${BUNDLE}"
 cp "${PROFILE_DIR}/Aqloss" "${BUNDLE}/Aqloss"
-cp "${PROFILE_DIR}/libaqloss_rust_core.so" "${BUNDLE}/libaqloss_rust_core.so"
 cp -a "${PROFILE_DIR}/lib" "${BUNDLE}/lib"
 cp -a "${PROFILE_DIR}/data" "${BUNDLE}/data"
 

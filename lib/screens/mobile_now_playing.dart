@@ -301,11 +301,7 @@ class _Art extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: bytes != null
-            ? Image.memory(
-                bytes!,
-                fit: BoxFit.cover,
-                cacheWidth: 1024,
-              )
+            ? Image.memory(bytes!, fit: BoxFit.cover, cacheWidth: 1024)
             : ColoredBox(
                 color: placeholder,
                 child: Center(

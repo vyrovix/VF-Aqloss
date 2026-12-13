@@ -387,8 +387,7 @@ class SettingsState {
     showTitleBar: showTitleBar ?? this.showTitleBar,
     language: language ?? this.language,
     artworkCacheMaxMb: artworkCacheMaxMb ?? this.artworkCacheMaxMb,
-    artworkCacheMaxImages:
-        artworkCacheMaxImages ?? this.artworkCacheMaxImages,
+    artworkCacheMaxImages: artworkCacheMaxImages ?? this.artworkCacheMaxImages,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -471,14 +470,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       reduceMotion: p.getBool(_kReduceMotion) ?? false,
       showTitleBar: p.getBool(_kShowTitleBar) ?? true,
       language: p.getString(_kLanguage) ?? '',
-      artworkCacheMaxMb: artworkCacheMbOptions.contains(
-        p.getInt(_kArtworkCacheMaxMb),
-      )
+      artworkCacheMaxMb:
+          artworkCacheMbOptions.contains(p.getInt(_kArtworkCacheMaxMb))
           ? p.getInt(_kArtworkCacheMaxMb)!
           : 64,
-      artworkCacheMaxImages: artworkCacheImageOptions.contains(
-        p.getInt(_kArtworkCacheMaxImages),
-      )
+      artworkCacheMaxImages:
+          artworkCacheImageOptions.contains(p.getInt(_kArtworkCacheMaxImages))
           ? p.getInt(_kArtworkCacheMaxImages)!
           : 32,
       loaded: true,

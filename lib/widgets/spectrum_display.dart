@@ -60,8 +60,7 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
     if (_reduceMotion) {
       if (_ticker.isActive) _ticker.stop();
-    } else if (
-        ref.read(settingsProvider).spectrumEnabled &&
+    } else if (ref.read(settingsProvider).spectrumEnabled &&
         ref.read(playerProvider).status == PlayerStatus.playing &&
         !_ticker.isActive) {
       _ticker.start();
@@ -190,17 +189,17 @@ class _SpectrumDisplayState extends ConsumerState<SpectrumDisplay>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<PlayerStatus>(
-      playerProvider.select((state) => state.status),
-      (_, status) {
-        if (status == PlayerStatus.playing &&
-            !_reduceMotion &&
-            ref.read(settingsProvider).spectrumEnabled &&
-            !_ticker.isActive) {
-          _ticker.start();
-        }
-      },
-    );
+    ref.listen<PlayerStatus>(playerProvider.select((state) => state.status), (
+      _,
+      status,
+    ) {
+      if (status == PlayerStatus.playing &&
+          !_reduceMotion &&
+          ref.read(settingsProvider).spectrumEnabled &&
+          !_ticker.isActive) {
+        _ticker.start();
+      }
+    });
     ref.listen<bool>(
       settingsProvider.select((state) => state.spectrumEnabled),
       (_, enabled) {

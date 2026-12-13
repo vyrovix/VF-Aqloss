@@ -46,9 +46,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
     try {
       final bytes = await backend.readAlbumArtThumbnail(path: path);
       if (mounted && _loadedPath == path) {
-        setState(
-          () => _artBytes = bytes != null ? bytes : null,
-        );
+        setState(() => _artBytes = bytes != null ? bytes : null);
       }
     } catch (_) {
       if (mounted) setState(() => _artBytes = null);

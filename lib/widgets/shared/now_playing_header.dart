@@ -43,9 +43,7 @@ class _NowPlayingHeaderState extends ConsumerState<NowPlayingHeader> {
     try {
       final bytes = await backend.readAlbumArt(path: path);
       if (mounted && _loadedPath == path) {
-        setState(
-          () => _artBytes = bytes != null ? bytes : null,
-        );
+        setState(() => _artBytes = bytes != null ? bytes : null);
       }
     } catch (_) {
       if (mounted) setState(() => _artBytes = null);
@@ -84,11 +82,7 @@ class _NowPlayingHeaderState extends ConsumerState<NowPlayingHeader> {
             fit: StackFit.expand,
             children: [
               if (_artBytes != null) ...[
-                Image.memory(
-                  _artBytes!,
-                  fit: BoxFit.cover,
-                  cacheWidth: 512,
-                ),
+                Image.memory(_artBytes!, fit: BoxFit.cover, cacheWidth: 512),
                 BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                   child: Container(color: bg.withValues(alpha: 0.62)),

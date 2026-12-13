@@ -547,9 +547,7 @@ class _AlbumArtCardState extends ConsumerState<_AlbumArtCard> {
     try {
       final bytes = await backend.readAlbumArt(path: path);
       if (mounted && _loadedPath == path) {
-        setState(
-          () => _artBytes = bytes != null ? bytes : null,
-        );
+        setState(() => _artBytes = bytes != null ? bytes : null);
       }
     } catch (_) {
       if (mounted) setState(() => _artBytes = null);
@@ -636,11 +634,7 @@ class _AlbumArtCardState extends ConsumerState<_AlbumArtCard> {
             ),
             clipBehavior: Clip.antiAlias,
             child: _artBytes != null
-                ? Image.memory(
-                    _artBytes!,
-                    fit: BoxFit.cover,
-                    cacheWidth: 1024,
-                  )
+                ? Image.memory(_artBytes!, fit: BoxFit.cover, cacheWidth: 1024)
                 : Center(
                     child: Icon(
                       Icons.music_note_rounded,
@@ -752,9 +746,8 @@ class _FormatRow extends ConsumerWidget {
           if (isExclusive)
             _Badge(
               tr('player.bit_perfect'),
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.06),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.06),
               soft: soft,
             ),
         ],

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:aqloss/services/file_open_service.dart';
 import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/src/rust/frb_generated.dart';
@@ -22,9 +20,9 @@ void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await LinuxWindowService.initialize();
 
-  final executableDirectory = File(Platform.resolvedExecutable).parent;
-  final rustLibrary = '${executableDirectory.path}/libaqloss_rust_core.so';
-  await AqlossCore.init(externalLibrary: ExternalLibrary.open(rustLibrary));
+  await AqlossCore.init(
+    externalLibrary: ExternalLibrary.process(iKnowHowToUseIt: true),
+  );
   await Logger.init();
 
   runApp(

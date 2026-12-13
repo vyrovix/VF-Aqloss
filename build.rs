@@ -414,5 +414,9 @@ fn main() -> Result<()> {
         .file_name()
         .and_then(OsStr::to_str)
         .context("could not determine the Cargo profile name")?;
+    // Dart FFI loads flutter_rust_bridge symbols from the running executable.
+    // Export the bridge's C ABI symbols so DynamicLibrary.process() can find them.
+    println!("cargo:rustc-link-arg-bin=Aqloss=-Wl,--export-dynamic");
+
     build_flutter(&root, &out_dir, profile)
 }

@@ -90,9 +90,7 @@ static FOLDER_COVER_CACHE: std::sync::OnceLock<Mutex<LruCache<String, Option<Pat
     std::sync::OnceLock::new();
 
 fn thumb_cache() -> &'static Mutex<ThumbnailCache> {
-    THUMB_CACHE.get_or_init(|| {
-        Mutex::new(ThumbnailCache::new(CACHE_SIZE, THUMB_CACHE_MAX_BYTES))
-    })
+    THUMB_CACHE.get_or_init(|| Mutex::new(ThumbnailCache::new(CACHE_SIZE, THUMB_CACHE_MAX_BYTES)))
 }
 
 fn folder_cover_cache() -> &'static Mutex<LruCache<String, Option<PathBuf>>> {

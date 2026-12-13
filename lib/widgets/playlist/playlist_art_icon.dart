@@ -52,9 +52,7 @@ class _PlaylistArtIconState extends State<PlaylistArtIcon> {
     try {
       final bytes = await backend.readAlbumArtThumbnail(path: path);
       if (mounted && _loadedPath == path) {
-        setState(
-          () => _bytes = bytes != null ? bytes : null,
-        );
+        setState(() => _bytes = bytes != null ? bytes : null);
       }
     } catch (_) {
       if (mounted) setState(() => _bytes = null);
@@ -78,11 +76,7 @@ class _PlaylistArtIconState extends State<PlaylistArtIcon> {
       ),
       clipBehavior: Clip.antiAlias,
       child: _bytes != null
-          ? Image.memory(
-              _bytes!,
-              fit: BoxFit.cover,
-              cacheWidth: 128,
-            )
+          ? Image.memory(_bytes!, fit: BoxFit.cover, cacheWidth: 128)
           : Center(
               child: Text(
                 letter,

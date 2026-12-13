@@ -13,8 +13,7 @@ class DiscordService {
   static const int _maxTrackArtUrls = 256;
   static const int _maxOnlineArtUrls = 128;
   static final LinkedHashMap<String, String> _artCache = LinkedHashMap();
-  static final LinkedHashMap<String, String> _onlineArtCache =
-      LinkedHashMap();
+  static final LinkedHashMap<String, String> _onlineArtCache = LinkedHashMap();
   static String _lastFingerprint = '';
   static bool _discordErrored = false;
   static int _reconnectAttempts = 0;
@@ -217,10 +216,7 @@ class DiscordService {
     return onlineUrl;
   }
 
-  static String? _readLru(
-    LinkedHashMap<String, String> cache,
-    String key,
-  ) {
+  static String? _readLru(LinkedHashMap<String, String> cache, String key) {
     if (!cache.containsKey(key)) return null;
     final value = cache.remove(key)!;
     cache[key] = value;
