@@ -23,8 +23,8 @@ if [ -f assets/icons/icon_256.png ]; then
   cp assets/icons/icon_256.png "${RPMROOT}/SOURCES/aqloss.png"
 fi
 
-cp linux/xyz.nokarin.aqloss.desktop "${RPMROOT}/SOURCES/xyz.nokarin.aqloss.desktop"
-cp linux/xyz.nokarin.aqloss.xml "${RPMROOT}/SOURCES/xyz.nokarin.aqloss.xml"
+cp linux/io.github.vyrovix.vfaqloss.desktop "${RPMROOT}/SOURCES/io.github.vyrovix.vfaqloss.desktop"
+cp linux/io.github.vyrovix.vfaqloss.xml "${RPMROOT}/SOURCES/io.github.vyrovix.vfaqloss.xml"
 
 cat > "${RPMROOT}/SPECS/aqloss.spec" <<SPEC
 Name:           Aqloss
@@ -32,7 +32,7 @@ Version:        ${VERSION}
 Release:        1%{?dist}
 Summary:        High-quality local music player
 License:        GPLv3
-URL:            https://github.com/nokarin-dev/aqloss
+URL:            https://github.com/vyrovix/VF-Aqloss
 BuildArch:      x86_64
 Requires:       gtk3, xz-libs, alsa-lib, pipewire-libs, pulseaudio-libs, opus, libstdc++
 
@@ -66,13 +66,13 @@ if [ -f %{buildroot}/opt/aqloss/ffmpeg ]; then
   chmod +x %{buildroot}/opt/aqloss/ffmpeg
 fi
 ln -sf /opt/aqloss/aqloss %{buildroot}/usr/bin/aqloss
-cp '${RPMROOT}/SOURCES/xyz.nokarin.aqloss.desktop' \\
-  %{buildroot}/usr/share/applications/xyz.nokarin.aqloss.desktop
-cp '${RPMROOT}/SOURCES/xyz.nokarin.aqloss.xml' \\
-  %{buildroot}/usr/share/mime/packages/xyz.nokarin.aqloss.xml
+cp '${RPMROOT}/SOURCES/io.github.vyrovix.vfaqloss.desktop' \\
+  %{buildroot}/usr/share/applications/io.github.vyrovix.vfaqloss.desktop
+cp '${RPMROOT}/SOURCES/io.github.vyrovix.vfaqloss.xml' \\
+  %{buildroot}/usr/share/mime/packages/io.github.vyrovix.vfaqloss.xml
 if [ -f '${RPMROOT}/SOURCES/aqloss.png' ]; then
   cp '${RPMROOT}/SOURCES/aqloss.png' \\
-    %{buildroot}/usr/share/icons/hicolor/256x256/apps/xyz.nokarin.aqloss.png
+    %{buildroot}/usr/share/icons/hicolor/256x256/apps/io.github.vyrovix.vfaqloss.png
 fi
 
 %post
@@ -89,14 +89,14 @@ exit 0
 %files
 %attr(0755, root, root) /usr/bin/aqloss
 /opt/aqloss/*
-/usr/share/applications/xyz.nokarin.aqloss.desktop
-/usr/share/mime/packages/xyz.nokarin.aqloss.xml
+/usr/share/applications/io.github.vyrovix.vfaqloss.desktop
+/usr/share/mime/packages/io.github.vyrovix.vfaqloss.xml
 %if 0%{?aqloss_has_icon}
-/usr/share/icons/hicolor/256x256/apps/xyz.nokarin.aqloss.png
+/usr/share/icons/hicolor/256x256/apps/io.github.vyrovix.vfaqloss.png
 %endif
 
 %changelog
-* ${CHANGELOG_DATE} nokarin <github@nokarin.my.id> - ${VERSION}-1
+* ${CHANGELOG_DATE} VF-Aqloss contributors <noreply@github.com> - ${VERSION}-1
 - Packaged Aqloss ${VERSION}
 SPEC
 

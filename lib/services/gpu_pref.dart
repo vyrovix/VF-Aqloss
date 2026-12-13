@@ -9,7 +9,7 @@ class GpuPref {
         configured != null && configured.isNotEmpty && p.isAbsolute(configured)
         ? configured
         : p.join(Platform.environment['HOME'] ?? '', '.local', 'share');
-    return Directory(p.join(dataHome, 'xyz.nokarin.aqloss'));
+    return Directory(p.join(dataHome, 'io.github.vyrovix.vfaqloss'));
   }
 
   static File file() => File(p.join(dir().path, 'hw_accel'));

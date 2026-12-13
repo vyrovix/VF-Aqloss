@@ -36,10 +36,10 @@ Example:
 
 ```json
 {
-  "id": "xyz.nokarin.helloworld",
+  "id": "com.example.helloworld",
   "name": "Hello World Logger",
   "version": "1.0.0",
-  "author": "nokarin",
+  "author": "Example Developer",
   "type": "lua",
   "permissions": []
 }
@@ -107,4 +107,4 @@ Load failures appear in the main app log as `[plugins] lua load error …`.
 
 ## Example
 
-See [`docs/xyz.nokarin.helloworld/`](xyz.nokarin.helloworld/).
+See [`docs/com.example.helloworld/`](com.example.helloworld/).

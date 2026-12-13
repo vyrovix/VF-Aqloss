@@ -27,10 +27,8 @@ import 'package:aqloss/services/settings_backup_service.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/theme/ui_framework.dart';
 import 'package:aqloss/util/notices.dart';
-import 'package:aqloss/util/open_url.dart';
 import 'package:aqloss/util/playback_speed.dart';
 import 'package:aqloss/util/settings_backup.dart';
-import 'package:aqloss/util/support_links.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:aqloss/util/logger.dart';
 
@@ -45,7 +43,6 @@ enum _SettingsPage {
   integrations,
   plugins,
   updates,
-  support,
   about,
 }
 
@@ -60,7 +57,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.shortcuts => tr('settings.shortcuts'),
     _SettingsPage.plugins => tr('settings.plugins'),
     _SettingsPage.updates => tr('settings.updates'),
-    _SettingsPage.support => tr('settings.support'),
     _SettingsPage.about => tr('settings.about'),
   };
 
@@ -74,7 +70,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.shortcuts => tr('settings.shortcuts_sub'),
     _SettingsPage.plugins => tr('settings.plugins_sub'),
     _SettingsPage.updates => tr('settings.updates_sub'),
-    _SettingsPage.support => tr('settings.support_sub'),
     _SettingsPage.about => tr('settings.about_sub'),
   };
 
@@ -88,7 +83,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.shortcuts => Icons.keyboard_outlined,
     _SettingsPage.plugins => Icons.widgets_outlined,
     _SettingsPage.updates => Icons.system_update_alt_rounded,
-    _SettingsPage.support => Icons.favorite_border_rounded,
     _SettingsPage.about => Icons.info_outline_rounded,
   };
 
@@ -101,7 +95,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.shortcuts ||
     _SettingsPage.plugins ||
     _SettingsPage.updates ||
-    _SettingsPage.support ||
     _SettingsPage.about => tr('sidebar.system_label'),
   };
 }
@@ -154,7 +147,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: _SettingsContent(
             page: _page,
             isDesktop: isDesktop,
-            onOpenSupport: () => setState(() => _page = _SettingsPage.support),
           ),
         ),
       ],
@@ -498,13 +490,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
 class _SettingsContent extends StatelessWidget {
   final _SettingsPage page;
   final bool isDesktop;
-  final VoidCallback onOpenSupport;
-
-  const _SettingsContent({
-    required this.page,
-    required this.isDesktop,
-    required this.onOpenSupport,
-  });
+  const _SettingsContent({required this.page, required this.isDesktop});
 
   @override
   Widget build(BuildContext context) {
@@ -518,8 +504,7 @@ class _SettingsContent extends StatelessWidget {
       _SettingsPage.shortcuts => const _ShortcutsPane(),
       _SettingsPage.plugins => const PluginsPane(),
       _SettingsPage.updates => const _UpdatesPane(),
-      _SettingsPage.support => const _SupportPane(),
-      _SettingsPage.about => _AboutPane(onOpenSupport: onOpenSupport),
+      _SettingsPage.about => const _AboutPane(),
     };
   }
 }
@@ -593,7 +578,6 @@ class _NarrowSettings extends StatelessWidget {
         body: _SettingsContent(
           page: page,
           isDesktop: isDesktop,
-          onOpenSupport: () => onSelect(_SettingsPage.support),
         ),
       );
     }
@@ -617,7 +601,6 @@ class _NarrowSettings extends StatelessWidget {
           child: _SettingsContent(
             page: page,
             isDesktop: isDesktop,
-            onOpenSupport: () => onSelect(_SettingsPage.support),
           ),
         ),
       ],
@@ -2720,8 +2703,7 @@ class _SyncLovedRowState extends ConsumerState<_SyncLovedRow> {
 
 // About pane
 class _AboutPane extends ConsumerWidget {
-  final VoidCallback onOpenSupport;
-  const _AboutPane({required this.onOpenSupport});
+  const _AboutPane();
 
   void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
@@ -2753,8 +2735,8 @@ class _AboutPane extends ConsumerWidget {
     if (payload == null) return;
     final confirmed = await showUiDialog<bool>(
       context: context,
-      title: tr('support.restore_title'),
-      content: Text(tr('support.restore_body')),
+      title: tr('backup.restore_title'),
+      content: Text(tr('backup.restore_body')),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -2762,7 +2744,7 @@ class _AboutPane extends ConsumerWidget {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(tr('support.restore')),
+          child: Text(tr('backup.restore')),
         ),
       ],
     );
@@ -2789,35 +2771,6 @@ class _AboutPane extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.favorite_border_rounded,
-                    size: 15,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      tr('support.title'),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.42),
-                      ),
-                    ),
-                  ),
-                  _HoverTextBtn(
-                    label: tr('support.open'),
-                    onTap: onOpenSupport,
-                  ),
-                ],
-              ),
-            ),
-            _Div(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              child: Row(
-                children: [
-                  Icon(
                     Icons.folder_rounded,
                     size: 15,
                     color: Theme.of(context).colorScheme.onSurface
@@ -2826,7 +2779,7 @@ class _AboutPane extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      tr('support.logs'),
+                      tr('about.logs'),
                       style: TextStyle(
                         fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurface
@@ -2835,7 +2788,7 @@ class _AboutPane extends ConsumerWidget {
                     ),
                   ),
                   _HoverTextBtn(
-                    label: tr('support.open_logs'),
+                    label: tr('about.open_logs'),
                     onTap: () async {
                       final logDir = await Logger.logDirectory();
                       Process.start('xdg-open', [
@@ -2860,7 +2813,7 @@ class _AboutPane extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      tr('support.backup'),
+                      tr('backup.title'),
                       style: TextStyle(
                         fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurface
@@ -2869,12 +2822,12 @@ class _AboutPane extends ConsumerWidget {
                     ),
                   ),
                   _HoverTextBtn(
-                    label: tr('support.export'),
+                    label: tr('backup.export'),
                     onTap: () => _export(context, ref),
                   ),
                   const SizedBox(width: 8),
                   _HoverTextBtn(
-                    label: tr('support.restore'),
+                    label: tr('backup.restore'),
                     onTap: () => _restore(context, ref),
                   ),
                 ],
@@ -2884,174 +2837,25 @@ class _AboutPane extends ConsumerWidget {
             _InfoRow(
               icon: Icons.music_note_rounded,
               title: 'Aqloss',
-              value: trFill('support.version', {
+              value: trFill('about.version', {
                 'version': appVersionLabel(kAppVersion),
               }),
             ),
             _Div(),
             _InfoRow(
               icon: Icons.memory_rounded,
-              title: tr('support.engine'),
-              value: tr('support.engine_value'),
+              title: tr('about.engine'),
+              value: tr('about.engine_value'),
             ),
             _Div(),
             _InfoRow(
               icon: Icons.headphones_rounded,
-              title: tr('support.backends'),
-              value: tr('support.backends_value'),
+              title: tr('about.backends'),
+              value: tr('about.backends_value'),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _SupportPane extends StatelessWidget {
-  const _SupportPane();
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = View.of(context).platformDispatcher.locale;
-    final groups = supportGroups(
-      indonesiaFirst: preferIndonesianSupport(locale),
-    );
-
-    return _Pane(
-      page: _SettingsPage.support,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            tr('support.body'),
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: context.stOnSurface(0.42),
-            ),
-          ),
-        ),
-        for (int i = 0; i < groups.length; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
-          _SupportGroupCard(group: groups[i]),
-        ],
-      ],
-    );
-  }
-}
-
-class _SupportGroupCard extends StatelessWidget {
-  final SupportGroup group;
-  const _SupportGroupCard({required this.group});
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = group.links.firstWhere((l) => l.primary);
-    final rest = group.links.where((l) => !l.primary).toList();
-
-    return _SettingsCard(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr(group.title),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: context.stOnSurface(0.78),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                tr(group.subtitle),
-                style: TextStyle(
-                  fontSize: 11,
-                  color: context.stOnSurface(0.34),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: _SupportPrimaryBtn(link: primary),
-          ),
-        ),
-        if (rest.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final link in rest)
-                  _HoverTextBtn(
-                    label: link.name,
-                    onTap: () => openExternalUrl(link.url),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _SupportPrimaryBtn extends StatefulWidget {
-  final SupportLink link;
-  const _SupportPrimaryBtn({required this.link});
-
-  @override
-  State<_SupportPrimaryBtn> createState() => _SupportPrimaryBtnState();
-}
-
-class _SupportPrimaryBtnState extends State<_SupportPrimaryBtn> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: () => openExternalUrl(widget.link.url),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 130),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: _hovered
-                ? context.stOnSurface(0.12)
-                : context.stOnSurface(0.07),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: context.stOnSurface(0.10)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.open_in_new_rounded,
-                size: 13,
-                color: context.stOnSurface(0.60),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                widget.link.name,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: context.stOnSurface(0.78),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

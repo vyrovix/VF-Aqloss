@@ -176,7 +176,7 @@ Future<_LrclibResult?> _getExact({
         .get(
           uri,
           headers: {
-            'User-Agent': 'aqloss/1.0 (https://nokarin.xyz/projects/aqloss)',
+            'User-Agent': 'aqloss/1.0 (https://github.com/vyrovix/VF-Aqloss)',
           },
         )
         .timeout(const Duration(seconds: 8));
@@ -202,7 +202,7 @@ Future<_LrclibResult?> _searchFuzzy({
         .get(
           uri,
           headers: {
-            'User-Agent': 'aqloss/1.0 (https://nokarin.xyz/projects/aqloss)',
+            'User-Agent': 'aqloss/1.0 (https://github.com/vyrovix/VF-Aqloss)',
           },
         )
         .timeout(const Duration(seconds: 8));

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-const _channel = MethodChannel('xyz.nokarin.aqloss/window_chrome');
+const _channel = MethodChannel('io.github.vyrovix.vfaqloss/window_chrome');
 
 // Linux maximized/fullscreen: no app-window inset
 final windowFlushProvider = StateProvider<bool>((ref) => false);

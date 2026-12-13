@@ -5,17 +5,17 @@ Here I test my low-quality ideas of a fork of Aqloss. Changes here are mostly cr
 
 <div align="center">
 
-[![Release](https://img.shields.io/github/v/release/nokarin-dev/aqloss?style=for-the-badge&color=4F8EF7)](https://github.com/nokarin-dev/aqloss/releases/latest)
+[![Release](https://img.shields.io/github/v/release/vyrovix/VF-Aqloss?style=for-the-badge&color=4F8EF7)](https://github.com/vyrovix/VF-Aqloss/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/platform-Linux-02569B?style=for-the-badge)](#download)
 
-[![Total Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/total?style=for-the-badge&logoColor=%3D&color=3471eb)](https://github.com/nokarin-dev/aqloss/releases)
-[![Latest Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/latest/total?style=for-the-badge&color=3d47d4)](https://github.com/nokarin-dev/aqloss/releases/latest)
-[![Nightly Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/nightly/total?style=for-the-badge&color=3d47d4)](https://github.com/nokarin-dev/aqloss/releases/nightly)
+[![Total Downloads](https://img.shields.io/github/downloads/vyrovix/VF-Aqloss/total?style=for-the-badge&logoColor=%3D&color=3471eb)](https://github.com/vyrovix/VF-Aqloss/releases)
+[![Latest Downloads](https://img.shields.io/github/downloads/vyrovix/VF-Aqloss/latest/total?style=for-the-badge&color=3d47d4)](https://github.com/vyrovix/VF-Aqloss/releases/latest)
+[![Nightly Downloads](https://img.shields.io/github/downloads/vyrovix/VF-Aqloss/nightly/total?style=for-the-badge&color=3d47d4)](https://github.com/vyrovix/VF-Aqloss/releases/nightly)
 
-[![Nightly Status](https://img.shields.io/github/actions/workflow/status/nokarin-dev/aqloss/nightly.yml?style=for-the-badge&label=nightly%20build&color=22316e)](https://github.com/nokarin-dev/aqloss/actions/workflows/nightly.yml)
-[![Test Status](https://img.shields.io/github/actions/workflow/status/nokarin-dev/aqloss/ci.yml?style=for-the-badge&label=test%20build&color=22316e)](https://github.com/nokarin-dev/aqloss/actions/workflows/ci.yml)
+[![Nightly Status](https://img.shields.io/github/actions/workflow/status/vyrovix/VF-Aqloss/nightly.yml?style=for-the-badge&label=nightly%20build&color=22316e)](https://github.com/vyrovix/VF-Aqloss/actions/workflows/nightly.yml)
+[![Test Status](https://img.shields.io/github/actions/workflow/status/vyrovix/VF-Aqloss/ci.yml?style=for-the-badge&label=test%20build&color=22316e)](https://github.com/vyrovix/VF-Aqloss/actions/workflows/ci.yml)
 
 </div>
 
@@ -63,13 +63,13 @@ DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm no
 
 ## Download
 
-GitHub [releases](https://github.com/nokarin-dev/aqloss/releases/latest) (Linux `.deb` / `.rpm` / AppImage / tarball). The existing Flathub listing is not currently built by this fork while its manifest is migrated to the Rust Linux host.
+GitHub [releases](https://github.com/vyrovix/VF-Aqloss/releases/latest) (Linux `.deb` / `.rpm` / AppImage / tarball). The existing Flathub listing is not currently built by this fork while its manifest is migrated to the Rust Linux host.
 
 The standalone portable archive also requires the system GTK, audio backend, and Opus runtime libraries.
 
-A rolling [nightly](https://github.com/nokarin-dev/aqloss/releases/tag/nightly) from main has the same Linux packages.
+A rolling [nightly](https://github.com/vyrovix/VF-Aqloss/releases/tag/nightly) from main has the same Linux packages.
 
-No AUR package yet. They closed new account registration, so I can't upload `aqloss-bin` until that opens again. Use GitHub releases until then.
+No AUR package is currently maintained for this fork; use GitHub releases instead.
 
 
 
@@ -135,15 +135,6 @@ Lua/webhook plugins: see [docs/plugin.md](docs/plugin.md).
 ## Translations
 
 Read [translations.md](docs/translations.md).
-
----
-
-## Support
-
-- International: [Ko-fi](https://ko-fi.com/nokarin), [Buy Me a Coffee](https://www.buymeacoffee.com/nokarin), [Open Collective](https://opencollective.com/nokarin), [thanks.dev](https://thanks.dev/u/gh/nokarin-dev)
-- Indonesia: [Trakteer](https://trakteer.id/nokarin), [Tako](https://tako.id/nokarin)
-
-Also in Settings → Support.
 
 ---
 

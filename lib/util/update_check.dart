@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:aqloss/l10n/l10n.dart';
 
 const _kLatestReleaseUrl =
-    'https://api.github.com/repos/nokarin-dev/aqloss/releases/latest';
+    'https://api.github.com/repos/vyrovix/VF-Aqloss/releases/latest';
 
 String formatUpdateCheckError(Object e) {
   final s = e.toString().toLowerCase();

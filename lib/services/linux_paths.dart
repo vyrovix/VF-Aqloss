@@ -9,12 +9,30 @@ import 'package:path/path.dart' as p;
 class AqlossPaths {
   AqlossPaths._();
 
-  static const String _applicationId = 'xyz.nokarin.aqloss';
+  static const String _applicationId = 'io.github.vyrovix.vfaqloss';
+  static const String _legacyApplicationId = 'xyz.nokarin.aqloss';
 
   static Future<Directory> applicationSupportDirectory() async {
     final dataHome = _dataHome;
     final applicationDirectory = Directory(p.join(dataHome, _applicationId));
     if (await applicationDirectory.exists()) return applicationDirectory;
+
+    // Move the previous fork's data directory so settings, logs, and plugins
+    // remain available after the application ID changes. If migration fails,
+    // keep using the legacy directory rather than hiding existing user data.
+    final legacyApplicationDirectory = Directory(
+      p.join(dataHome, _legacyApplicationId),
+    );
+    if (await legacyApplicationDirectory.exists()) {
+      try {
+        return await legacyApplicationDirectory.rename(
+          applicationDirectory.path,
+        );
+      } on FileSystemException {
+        if (await applicationDirectory.exists()) return applicationDirectory;
+        return legacyApplicationDirectory;
+      }
+    }
 
     // Preserve data created by older packages that used the executable name
     // as the support-directory fallback when no application ID was available.

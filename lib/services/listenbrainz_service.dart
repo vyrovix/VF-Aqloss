@@ -119,7 +119,7 @@ class ListenBrainzService {
   static Map<String, String> _authHeaders(String token) => {
     'Authorization': 'Token ${token.trim()}',
     'User-Agent':
-        'Aqloss/$kAppVersion ( https://github.com/nokarin-dev/Aqloss )',
+        'Aqloss/$kAppVersion ( https://github.com/vyrovix/VF-Aqloss )',
   };
 
   static Future<List<({String artist, String title})>> fetchLovedTracks({

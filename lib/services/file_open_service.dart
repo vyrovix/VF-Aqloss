@@ -16,7 +16,7 @@ typedef FileOpenCallback = Future<void> Function(
 class FileOpenService {
   FileOpenService._();
   static final FileOpenService instance = FileOpenService._();
-  static const _channel = MethodChannel('xyz.nokarin.aqloss/file_open');
+  static const _channel = MethodChannel('io.github.vyrovix.vfaqloss/file_open');
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   FileOpenCallback? onPlaylist;
 

@@ -24,7 +24,7 @@ case "${TAG}" in
 esac
 VERSION="${TAG#v}"
 
-DEB_URL="https://github.com/nokarin-dev/Aqloss/releases/download/${TAG}/Aqloss-linux-installer.deb"
+DEB_URL="https://github.com/vyrovix/VF-Aqloss/releases/download/${TAG}/Aqloss-linux-installer.deb"
 DEB="${TMPDIR:-/tmp}/Aqloss-linux-installer-${VERSION}.deb"
 
 echo "Fetching ${DEB_URL}"

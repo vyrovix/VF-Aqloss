@@ -19,10 +19,11 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::rc::{Rc, Weak};
 
-const APP_ID: &str = "xyz.nokarin.aqloss";
+const APP_ID: &str = "io.github.vyrovix.vfaqloss";
+const LEGACY_APP_ID: &str = "xyz.nokarin.aqloss";
 const WINDOW_CHANNEL: &str = "aqloss/window";
-const CHROME_CHANNEL: &str = "xyz.nokarin.aqloss/window_chrome";
-const FILE_OPEN_CHANNEL: &str = "xyz.nokarin.aqloss/file_open";
+const CHROME_CHANNEL: &str = "io.github.vyrovix.vfaqloss/window_chrome";
+const FILE_OPEN_CHANNEL: &str = "io.github.vyrovix.vfaqloss/file_open";
 const FILE_PICKER_CHANNEL: &str = "aqloss/file_picker";
 
 #[repr(C)]
@@ -977,8 +978,14 @@ fn apply_hw_accel_pref() -> &'static str {
                 .map(PathBuf::from)
                 .map(|home| home.join(".local/share"))
         });
-    let preference = data_home.map(|path| path.join(APP_ID).join("hw_accel"));
-    let stored_value = preference.and_then(|path| fs::read_to_string(path).ok());
+    let preference = data_home
+        .as_ref()
+        .map(|path| path.join(APP_ID).join("hw_accel"));
+    let legacy_preference = data_home
+        .map(|path| path.join(LEGACY_APP_ID).join("hw_accel"));
+    let stored_value = preference
+        .and_then(|path| fs::read_to_string(path).ok())
+        .or_else(|| legacy_preference.and_then(|path| fs::read_to_string(path).ok()));
     let renderer = renderer_from_hw_accel_preference(stored_value.as_deref());
 
     eprintln!("Aqloss: using Flutter {renderer} renderer");

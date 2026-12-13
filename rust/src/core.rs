@@ -37,7 +37,7 @@ use flutter_rust_bridge::frb;
 
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn Java_xyz_nokarin_aqloss_MainActivity_initAudioContext(
+pub unsafe extern "C" fn Java_io_github_vyrovix_vfaqloss_MainActivity_initAudioContext(
     mut env: jni::JNIEnv,
     _class: jni::objects::JClass,
     ctx: jni::objects::JObject,

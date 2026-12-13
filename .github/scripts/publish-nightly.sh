@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TAG="nightly"
-REPO="nokarin-dev/aqloss"
+REPO="vyrovix/VF-Aqloss"
 SHA="${GITHUB_SHA:?GITHUB_SHA is required}"
 SHORT="${SHA:0:8}"
 DIST="${1:-dist}"

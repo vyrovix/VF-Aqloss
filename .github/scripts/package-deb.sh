@@ -28,24 +28,24 @@ EXE_NAME="$(basename "${EXE}")"
 [ "${EXE_NAME}" != "aqloss" ] && mv "${EXE}" "${PKG}/opt/aqloss/aqloss"
 
 ln -sf /opt/aqloss/aqloss "${PKG}/usr/bin/aqloss"
-cp linux/xyz.nokarin.aqloss.desktop "${PKG}/usr/share/applications/xyz.nokarin.aqloss.desktop"
-cp linux/xyz.nokarin.aqloss.xml "${PKG}/usr/share/mime/packages/xyz.nokarin.aqloss.xml"
+cp linux/io.github.vyrovix.vfaqloss.desktop "${PKG}/usr/share/applications/io.github.vyrovix.vfaqloss.desktop"
+cp linux/io.github.vyrovix.vfaqloss.xml "${PKG}/usr/share/mime/packages/io.github.vyrovix.vfaqloss.xml"
 
 if [ -f assets/icons/icon_256.png ]; then
   cp assets/icons/icon_256.png \
-    "${PKG}/usr/share/icons/hicolor/256x256/apps/xyz.nokarin.aqloss.png"
+    "${PKG}/usr/share/icons/hicolor/256x256/apps/io.github.vyrovix.vfaqloss.png"
 fi
 
 cat > "${PKG}/DEBIAN/control" <<EOF
 Package: aqloss
 Version: ${VERSION}
 Architecture: amd64
-Maintainer: nokarin <contact@nokarin.my.id>
+Maintainer: VF-Aqloss contributors <noreply@github.com>
 Description: High-quality local music player powered by a Rust audio engine.
 Depends: libgtk-3-0, libblkid1, liblzma5, libasound2, (libpipewire-0.3-0t64 | libpipewire-0.3-0), libpulse0, libopus0, libstdc++6
 Section: sound
 Priority: optional
-Homepage: https://github.com/nokarin-dev/aqloss
+Homepage: https://github.com/vyrovix/VF-Aqloss
 EOF
 
 cat > "${PKG}/DEBIAN/postinst" <<'EOF'

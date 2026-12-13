@@ -4,7 +4,7 @@ set -euo pipefail
 OUTPUT="${1:-Aqloss-x86_64.AppImage}"
 BUNDLE="${BUNDLE:-build/linux/x64/release/bundle}"
 ZSYNC_NAME="$(basename "${OUTPUT}").zsync"
-UPDATE_INFO="${UPDATE_INFO:-gh-releases-zsync|nokarin-dev|Aqloss|latest|${ZSYNC_NAME}}"
+UPDATE_INFO="${UPDATE_INFO:-gh-releases-zsync|vyrovix|VF-Aqloss|latest|${ZSYNC_NAME}}"
 
 if [ ! -d "${BUNDLE}" ]; then
   echo "Linux application bundle not found: ${BUNDLE}" >&2
@@ -48,19 +48,19 @@ cp -L "${OPUS_LIBRARY}" AppDir/app/lib/libopus.so.0
 
 if [ -f assets/icons/icon_256.png ]; then
   cp assets/icons/icon_256.png \
-    AppDir/usr/share/icons/hicolor/256x256/apps/xyz.nokarin.aqloss.png
-  cp assets/icons/icon_256.png AppDir/xyz.nokarin.aqloss.png
+    AppDir/usr/share/icons/hicolor/256x256/apps/io.github.vyrovix.vfaqloss.png
+  cp assets/icons/icon_256.png AppDir/io.github.vyrovix.vfaqloss.png
 else
-  printf 'PNG' > AppDir/xyz.nokarin.aqloss.png
+  printf 'PNG' > AppDir/io.github.vyrovix.vfaqloss.png
 fi
 
 # The AppImage desktop entry must execute AppRun; Debian/RPM use the
 # lowercase /usr/bin/aqloss command instead.
 sed 's/^Exec=aqloss /Exec=AppRun /' \
-  linux/xyz.nokarin.aqloss.desktop > AppDir/xyz.nokarin.aqloss.desktop
-cp linux/xyz.nokarin.aqloss.xml AppDir/usr/share/mime/packages/xyz.nokarin.aqloss.xml
-cp linux/xyz.nokarin.aqloss.metainfo.xml \
-  AppDir/usr/share/metainfo/xyz.nokarin.aqloss.metainfo.xml
+  linux/io.github.vyrovix.vfaqloss.desktop > AppDir/io.github.vyrovix.vfaqloss.desktop
+cp linux/io.github.vyrovix.vfaqloss.xml AppDir/usr/share/mime/packages/io.github.vyrovix.vfaqloss.xml
+cp linux/io.github.vyrovix.vfaqloss.metainfo.xml \
+  AppDir/usr/share/metainfo/io.github.vyrovix.vfaqloss.metainfo.xml
 
 cat > AppDir/AppRun <<'EOF'
 #!/bin/sh

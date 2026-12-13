@@ -12,4 +12,4 @@ pub use rust_core::{
 pub use rust_core::wasapi_exclusive;
 
 #[cfg(target_os = "android")]
-pub use rust_core::Java_xyz_nokarin_aqloss_MainActivity_initAudioContext;
+pub use rust_core::Java_io_github_vyrovix_vfaqloss_MainActivity_initAudioContext;

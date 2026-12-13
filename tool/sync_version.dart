@@ -54,7 +54,7 @@ const int kAppBuildNumber = $build;
 }
 
 void _syncLinuxMetainfo(String root, String version) {
-  final path = '$root/linux/xyz.nokarin.aqloss.metainfo.xml';
+  final path = '$root/linux/io.github.vyrovix.vfaqloss.metainfo.xml';
   final file = File(path);
   if (!file.existsSync()) return;
   var content = file.readAsStringSync();
@@ -68,7 +68,7 @@ void _syncLinuxMetainfo(String root, String version) {
     (match) => '${match.group(1)}$version${match.group(2)}',
   );
   final urlPattern = RegExp(
-    r'(<url type="details">https://github\.com/nokarin-dev/aqloss/releases/tag/v)[^<]+(</url>)',
+    r'(<url type="details">https://github\.com/vyrovix/VF-Aqloss/releases/tag/v)[^<]+(</url>)',
   );
   if (urlPattern.hasMatch(content)) {
     content = content.replaceFirstMapped(

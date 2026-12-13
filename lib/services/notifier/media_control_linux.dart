@@ -292,7 +292,7 @@ class _MprisObject extends DBusObject {
         'HasTrackList' => DBusGetPropertyResponse(DBusBoolean(false)),
         'Identity' => DBusGetPropertyResponse(DBusString('Aqloss')),
         'DesktopEntry' => DBusGetPropertyResponse(
-          DBusString('xyz.nokarin.aqloss'),
+          DBusString('io.github.vyrovix.vfaqloss'),
         ),
         'SupportedUriSchemes' => DBusGetPropertyResponse(DBusArray.string([])),
         'SupportedMimeTypes' => DBusGetPropertyResponse(DBusArray.string([])),
@@ -375,7 +375,7 @@ class _MprisObject extends DBusObject {
         'CanRaise': DBusBoolean(false),
         'HasTrackList': DBusBoolean(false),
         'Identity': DBusString('Aqloss'),
-        'DesktopEntry': DBusString('xyz.nokarin.aqloss'),
+        'DesktopEntry': DBusString('io.github.vyrovix.vfaqloss'),
         'SupportedUriSchemes': DBusArray.string([]),
         'SupportedMimeTypes': DBusArray.string([]),
       });

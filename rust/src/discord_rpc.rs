@@ -165,7 +165,7 @@ pub fn update_playing(
             .append_buttons(|button| {
                 button
                     .label("Listen with Aqloss")
-                    .url("https://nokarin.xyz/projects/aqloss")
+                    .url("https://github.com/vyrovix/VF-Aqloss")
             })
             .assets(|a| {
                 a.large_image(large_img)

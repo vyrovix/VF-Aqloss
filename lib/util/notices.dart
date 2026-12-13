@@ -16,15 +16,15 @@ String missingFilesRemovedMessage(int count) =>
 String missingPlaylistFilesMessage(int count) =>
     trFill('playlists.missing_count', {'count': '$count'});
 
-const kBackupSavedMessage = 'support.saved';
+const kBackupSavedMessage = 'backup.saved';
 
-const kBackupRestoredMessage = 'support.restored';
+const kBackupRestoredMessage = 'backup.restored';
 
-const kBackupSaveFailedMessage = 'support.save_failed';
+const kBackupSaveFailedMessage = 'backup.save_failed';
 
-const kBackupFailedMessage = 'support.restore_failed';
+const kBackupFailedMessage = 'backup.restore_failed';
 
-const kBackupInvalidMessage = 'support.invalid';
+const kBackupInvalidMessage = 'backup.invalid';
 
 const kStoragePermissionRequiredMessage = 'folders.permission';
 

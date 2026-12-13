@@ -4,7 +4,6 @@ about: Create a report to help us improve
 title: "[BUG]"
 labels:
   "bug, platform: linux"
-assignees: nokarin-dev
 ---
 
 **Describe the bug**

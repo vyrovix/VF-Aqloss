@@ -1,8 +1,8 @@
 {
-  "id": "xyz.nokarin.helloworld",
+  "id": "com.example.helloworld",
   "name": "Hello World Logger",
   "version": "1.0.0",
-  "author": "nokarin",
+  "author": "Example Developer",
   "description": "Basic example plugin: logs every playback event to the Aqloss backend log.",
   "min_aqloss_version": "1.0.0",
   "entry": "main.lua",
