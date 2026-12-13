@@ -142,7 +142,7 @@ const _kArtworkCacheMaxMb = 'aqloss_artwork_cache_max_mb';
 const _kArtworkCacheMaxImages = 'aqloss_artwork_cache_max_images';
 
 const artworkCacheMbOptions = [16, 32, 64, 128, 256];
-const artworkCacheImageOptions = [8, 16, 32, 64];
+const artworkCacheImageOptions = [32, 64, 128, 256, 512];
 
 bool showInAppTitleBar({required bool linux, required bool showTitleBar}) =>
     !linux || showTitleBar;
