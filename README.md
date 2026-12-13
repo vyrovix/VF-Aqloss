@@ -83,12 +83,12 @@ The selected Cargo profile controls both the Rust build and the Flutter build mo
 
 | Command | Rust profile | Flutter mode | Result |
 | --- | --- | --- | --- |
-| `cargo run --profile debug` | `debug` | debug | Builds and launches Aqloss |
-| `cargo run --profile release` | `release` | release | Builds and launches Aqloss |
-| `cargo run --profile fullnative` | `fullnative` | release | Builds and launches Aqloss |
-| `cargo build --profile debug` | `debug` | debug | Builds a runnable app directory without launching it |
-| `cargo build --profile release` | `release` | release | Builds a runnable app directory without launching it |
-| `cargo build --profile fullnative` | `fullnative` | release | Builds a runnable app directory without launching it |
+| `cargo run --profile debug` | `debug` | `debug` | Builds and launches Aqloss |
+| `cargo run --profile release` | `release` | `release` | Builds and launches Aqloss |
+| `cargo run --profile fullnative` | `fullnative` | `release` | Builds and launches Aqloss |
+| `cargo build --profile debug` | `debug` | `debug` | Builds Aqloss without launching it |
+| `cargo build --profile release` | `release` | `release` | Builds Aqloss without launching it |
+| `cargo build --profile fullnative` | `fullnative` | `release` | Builds Aqloss without launching it |
 
 After `cargo build`, launch the executable in the corresponding profile directory, for example `target/fullnative/Aqloss`. The Flutter runtime is staged alongside it: `data/` contains the ICU data and Flutter assets, `lib/` contains the Flutter engine and (for release builds) the AOT app library, and `libaqloss_rust_core.so` is beside the executable. This directory can be copied or used as the application directory; it does not require Flutter to be installed on the machine that runs the built application.
 
@@ -150,9 +150,6 @@ Also in Settings → Support.
 ## License
 
 ```
-Aqloss
-Copyright © 2025-2026 nokarin-dev
-
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
