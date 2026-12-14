@@ -1,6 +1,4 @@
-# Contributing to Aqloss
-
-Thanks for wanting to contribute. Here's what you need to know.
+# Contributing to VF-Aqloss
 
 ## Project structure
 
@@ -15,13 +13,13 @@ build.rs                → Flutter build orchestration for Cargo builds
 
 1. Install Flutter (stable), Rust (stable), and the Linux development dependencies listed in [README.md](../README.md#build).
 2. Fork the repo and clone your fork.
-3. From the repository root, run `cargo run --profile fullnative` to build and launch Aqloss.
-4. Use `cargo build --profile fullnative` to build a runnable application directory without launching it. The executable and its Flutter runtime are placed under `target/fullnative/`.
+3. From the repository root, run `cargo run` to build and launch Aqloss.
+4. Use `cargo build` to build a runnable application directory without launching it. The executable and its Flutter runtime are placed under `target/PROFILE_YOU_USED/`.
 5. To stage that directory in the conventional Linux packaging layout, run `bash .github/scripts/stage-linux-bundle.sh target/fullnative build/linux/x64/release/bundle`.
 
 ## Before submitting a PR
 
-- Keep changes focused - one fix or feature per PR.
+- Keep changes focused: one fix or feature per PR.
 - If you're fixing a bug, mention the issue number (`Fixes #123`).
 - Test the Linux application when possible; note any tests you could not run.
 - For Rust changes, make sure there are no new `unwrap()`/`expect()` on hot paths - use `?` or `global_opt()` instead.
