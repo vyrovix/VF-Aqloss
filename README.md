@@ -79,13 +79,12 @@ No AUR package is currently maintained for this fork; use GitHub releases instea
 
 The root `Cargo.toml` is the one and only build instructions for VF-Aqloss: its edition, minimum Rust version, dependencies, and build profiles. The only other `Cargo.toml` belongs to the vendored Symphonia FLAC patch under `rust/vendor/`; it is a third-party crate manifest, not another Aqloss package. Rust dependencies are fetched by Cargo; Flutter dependencies are fetched by the build script. Install Flutter stable and Rust 1.89 or newer. The build automatically detects the sibling `../Flutter` SDK in the recommended `Project/VF-Aqloss` + `Project/Flutter` layout; otherwise add `flutter` to `PATH` or set `FLUTTER_ROOT`.
 
-The selected Cargo profile controls both the Rust build and the Flutter build mode:
-
 | Command | Result |
 | --- | --- |
 | `cargo run` | Builds and launches VF-Aqloss |
 | `cargo build` | Builds VF-Aqloss without launching it |
 
+The selected Cargo profile controls both the Rust build and the Flutter build mode:
 | Profile | Rust profile | Flutter mode |
 | --- | --- | --- |
 | `--profile debug` | `debug` | `debug` |
