@@ -238,40 +238,14 @@ class _TileBodyState extends ConsumerState<_TileBody> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Play count badge
-                      Consumer(
-                        builder: (context, ref, _) {
-                          final count = ref
-                              .watch(historyProvider)
-                              .playCount(widget.track.path);
-                          if (count == 0) return const SizedBox.shrink();
-                          return AnimatedOpacity(
-                            duration: const Duration(milliseconds: 140),
-                            opacity: _hovered ? 1.0 : 0.45,
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 5),
-                              child: Text(
-                                '${count}x',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: aq.onSurface.withValues(alpha: 0.36),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                  Consumer(
+                    builder: (context, ref, _) => Text(
+                      ref.watch(historyProvider).libraryStatsLabel(widget.track),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: aq.onSurface.withValues(alpha: 0.36),
                       ),
-                      Text(
-                        widget.track.durationLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: aq.onSurface.withValues(alpha: 0.24),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -456,9 +430,14 @@ class _M3TileBodyState extends ConsumerState<_M3TileBody> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    widget.track.durationLabel,
-                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  Consumer(
+                    builder: (context, ref, _) => Text(
+                      ref.watch(historyProvider).libraryStatsLabel(widget.track),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Container(

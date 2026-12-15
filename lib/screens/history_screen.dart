@@ -326,17 +326,42 @@ class _HistoryTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${trFill('history.played_percent', {'percent': entry.percentPlayed?.round().toString() ?? '—'})} · '
+                    '${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(track.path)?.round().toString() ?? '—'})}',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: cs.onSurface.withValues(alpha: 0.38),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
 
-            // Time
-            Text(
-              _timeLabel(entry.playedAt),
-              style: TextStyle(
-                fontSize: 10.5,
-                color: cs.onSurface.withValues(alpha: 0.24),
-              ),
+            // Play ordinal and time
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '#${entry.playNumber ?? 0}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface.withValues(alpha: 0.42),
+                  ),
+                ),
+                Text(
+                  _timeLabel(entry.playedAt),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: cs.onSurface.withValues(alpha: 0.24),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(width: 8),
 
@@ -429,6 +454,7 @@ class _LovedTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
+    final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
     final isPlaying = player.currentTrack?.path == track.path;
 
@@ -486,6 +512,16 @@ class _LovedTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${history.playCount(track.path)}x · ${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(track.path)?.round().toString() ?? '—'})}',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: cs.onSurface.withValues(alpha: 0.38),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
@@ -509,6 +545,7 @@ class _GhostSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
+    final history = ref.watch(historyProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -544,14 +581,30 @@ class _GhostSection extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    path.split(Platform.pathSeparator).last,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: cs.onSurface.withValues(alpha: 0.26),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        path.split(Platform.pathSeparator).last,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: cs.onSurface.withValues(alpha: 0.26),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${history.playCount(path)}x · ${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(path)?.round().toString() ?? '—'})}',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          color: cs.onSurface.withValues(alpha: 0.30),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
                 _IconBtn24(

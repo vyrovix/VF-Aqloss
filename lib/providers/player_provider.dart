@@ -123,6 +123,12 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   bool _sessionRestored = false;
   bool _sessionRestoreBusy = false;
   bool _needTrackStartOnPlay = false;
+  Track? _listeningTrack;
+  DateTime? _listeningStartedAt;
+  double _listenedSeconds = 0;
+  double? _lastListeningPositionSecs;
+
+  static const double _maxListenSampleDeltaSecs = 1.5;
 
   PlayerNotifier() : super(const PlayerState()) {
     _restoreVolume();
@@ -321,6 +327,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     final posSecs = state.position.inMilliseconds / 1000.0;
 
     _stopTimer();
+    if (wasPlaying) _sampleListeningPosition(posSecs);
     if (mounted) {
       state = state.copyWith(status: PlayerStatus.paused);
     }
@@ -429,6 +436,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       );
     }
     _stopTimer();
+    await _sampleCurrentListeningPosition();
     _handlingTrackEnd = false;
     // The latch belongs to the outgoing track, including gapless/crossfade loads.
     _crossfadeQueued = false;
@@ -447,6 +455,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       clearLoopA: true,
       clearLoopB: true,
     );
+    await _finishListening();
     try {
       if (stopFirst) await AudioService.stop();
       if (!File(track.path).existsSync()) {
@@ -496,7 +505,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       DiscordService.update(state, positionSecs: start);
       ScrobbleController.instance.onTrackStart(track);
       PluginRegistry.instance.dispatchTrackStart(TrackStartEvent(track));
-      _historyNotifier?.recordPlay(track);
+      _beginListening(track, startPositionSecs: start);
       _startTimer();
     } catch (e) {
       Logger.errorPlayerProvider('load failed: $e');
@@ -563,7 +572,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         _needTrackStartOnPlay = false;
         ScrobbleController.instance.onTrackStart(track);
         PluginRegistry.instance.dispatchTrackStart(TrackStartEvent(track));
-        _historyNotifier?.recordPlay(track);
+        _beginListening(track, startPositionSecs: pos);
       }
       state = state.copyWith(status: PlayerStatus.playing);
       DiscordService.update(state, positionSecs: pos);
@@ -588,6 +597,9 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         pos = Duration(milliseconds: (p.positionSecs * 1000).round());
       } catch (_) {}
       if (!mounted) return;
+      if (state.status == PlayerStatus.playing) {
+        _sampleListeningPosition(pos.inMilliseconds / 1000.0);
+      }
       state = state.copyWith(status: PlayerStatus.paused, position: pos);
       DiscordService.update(state);
       PluginRegistry.instance.dispatchPlayPause(
@@ -869,6 +881,65 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     _positionTimer = null;
   }
 
+  void _beginListening(Track track, {required double startPositionSecs}) {
+    _listeningTrack = track;
+    _listeningStartedAt = DateTime.now();
+    _listenedSeconds = 0;
+    _lastListeningPositionSecs = startPositionSecs;
+  }
+
+  void _sampleListeningPosition(double positionSecs) {
+    final previous = _lastListeningPositionSecs;
+    if (state.status == PlayerStatus.playing && !_seeking && previous != null) {
+      final delta = positionSecs - previous;
+      // Ignore seek jumps and discontinuities. Only forward progress sampled
+      // during normal playback contributes to the amount actually heard.
+      if (delta > 0 && delta <= _maxListenSampleDeltaSecs) {
+        _listenedSeconds += delta;
+      }
+    }
+    _lastListeningPositionSecs = positionSecs;
+  }
+
+  Future<void> _sampleCurrentListeningPosition() async {
+    if (_listeningTrack == null || state.status != PlayerStatus.playing) {
+      return;
+    }
+    try {
+      final position = await backend.getPosition();
+      _sampleListeningPosition(position.positionSecs);
+    } catch (_) {
+      _sampleListeningPosition(state.position.inMilliseconds / 1000.0);
+    }
+  }
+
+  Future<void> _finishListening() async {
+    final track = _listeningTrack;
+    final startedAt = _listeningStartedAt;
+    if (track == null || startedAt == null) return;
+
+    final listenedSeconds = _listenedSeconds;
+    final skipAfterSeconds =
+        _readSettings?.call().historySkipAfterSeconds ??
+        defaultHistorySkipAfterSeconds;
+    _listeningTrack = null;
+    _listeningStartedAt = null;
+    _listenedSeconds = 0;
+    _lastListeningPositionSecs = null;
+
+    await _historyNotifier?.recordPlay(
+      track,
+      listenedSeconds: listenedSeconds,
+      playedAt: startedAt,
+      skipAfterSeconds: skipAfterSeconds,
+    );
+  }
+
+  Future<void> finalizeListening() async {
+    await _sampleCurrentListeningPosition();
+    await _finishListening();
+  }
+
   Future<void> _poll() async {
     if (state.currentTrack == null || state.status == PlayerStatus.loading) {
       return;
@@ -881,6 +952,8 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       final effDur = dur.inMilliseconds > 0
           ? dur
           : (state.currentTrack?.duration ?? Duration.zero);
+
+      _sampleListeningPosition(pos.positionSecs);
 
       ScrobbleController.instance.onPositionUpdate(newPos);
       PluginRegistry.instance.dispatchPositionUpdate(
@@ -962,6 +1035,8 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   Future<void> _onTrackEnd() async {
     final s = state;
     final stopAfter = _readSettings?.call().stopAfter ?? StopAfterMode.off;
+    await _sampleCurrentListeningPosition();
+    await _finishListening();
     ScrobbleController.instance.onTrackStop();
     PluginRegistry.instance.dispatchTrackStop(TrackStopEvent(s.currentTrack));
     if (s.currentTrack != null) {
@@ -1087,10 +1162,11 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
   @override
   void dispose() {
-    _disposed = true;
     _sleepTimer?.cancel();
-    unawaited(persistPlayback());
     _stopTimer();
+    unawaited(finalizeListening());
+    _disposed = true;
+    unawaited(persistPlayback());
     AudioService.stopWatchdog();
     ScrobbleController.instance.dispose();
     DiscordService.dispose();

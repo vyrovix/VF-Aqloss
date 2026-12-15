@@ -47,6 +47,7 @@ void main() {
       language: 'de',
       artworkCacheMaxMb: 128,
       artworkCacheMaxImages: 16,
+      historySkipAfterSeconds: 8,
       loaded: true,
     );
     final playlists = [
@@ -88,6 +89,7 @@ void main() {
     expect(restored.language, 'de');
     expect(restored.artworkCacheMaxMb, 128);
     expect(restored.artworkCacheMaxImages, 16);
+    expect(restored.historySkipAfterSeconds, 8);
     expect(restored.playbackSpeed, 1.25);
     expect(restored.uiFramework, UiFramework.material3);
   });
@@ -128,6 +130,7 @@ void main() {
       'accentColor': 1e308,
       'artworkCacheMaxMb': 1e308,
       'artworkCacheMaxImages': 'many',
+      'historySkipAfterSeconds': 15,
     });
 
     expect(restored.selectedDeviceId, isNull);
@@ -146,6 +149,7 @@ void main() {
     expect(restored.accentColor, isNull);
     expect(restored.artworkCacheMaxMb, 64);
     expect(restored.artworkCacheMaxImages, 32);
+    expect(restored.historySkipAfterSeconds, 10);
   });
 
   test('decodeBackup rejects non-string keys in settings maps', () {

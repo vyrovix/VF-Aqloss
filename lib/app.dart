@@ -92,6 +92,7 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
   Future<void> _handleWindowClose() async {
     if (_closing) return;
     _closing = true;
+    await ref.read(playerProvider.notifier).finalizeListening();
     await ref.read(playerProvider.notifier).persistPlayback();
     await AudioService.shutdown();
     await LinuxWindowService.allowClose();

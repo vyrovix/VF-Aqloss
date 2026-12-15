@@ -140,9 +140,11 @@ const _kShowTitleBar = 'aqloss_show_titlebar';
 const _kLanguage = 'aqloss_language';
 const _kArtworkCacheMaxMb = 'aqloss_artwork_cache_max_mb';
 const _kArtworkCacheMaxImages = 'aqloss_artwork_cache_max_images';
+const _kHistorySkipAfterSeconds = 'aqloss_history_skip_after_seconds';
 
 const artworkCacheMbOptions = [16, 32, 64, 128, 256];
 const artworkCacheImageOptions = [32, 64, 128, 256, 512];
+const defaultHistorySkipAfterSeconds = 5;
 
 bool showInAppTitleBar({required bool linux, required bool showTitleBar}) =>
     !linux || showTitleBar;
@@ -194,6 +196,7 @@ class SettingsState {
   final String language;
   final int artworkCacheMaxMb;
   final int artworkCacheMaxImages;
+  final int historySkipAfterSeconds;
   final bool loaded;
 
   const SettingsState({
@@ -243,6 +246,7 @@ class SettingsState {
     this.language = '',
     this.artworkCacheMaxMb = 64,
     this.artworkCacheMaxImages = 32,
+    this.historySkipAfterSeconds = defaultHistorySkipAfterSeconds,
     this.loaded = false,
   });
 
@@ -331,6 +335,7 @@ class SettingsState {
     String? language,
     int? artworkCacheMaxMb,
     int? artworkCacheMaxImages,
+    int? historySkipAfterSeconds,
     bool? loaded,
   }) => SettingsState(
     outputMode: outputMode ?? this.outputMode,
@@ -388,6 +393,8 @@ class SettingsState {
     language: language ?? this.language,
     artworkCacheMaxMb: artworkCacheMaxMb ?? this.artworkCacheMaxMb,
     artworkCacheMaxImages: artworkCacheMaxImages ?? this.artworkCacheMaxImages,
+    historySkipAfterSeconds:
+        historySkipAfterSeconds ?? this.historySkipAfterSeconds,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -478,6 +485,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           artworkCacheImageOptions.contains(p.getInt(_kArtworkCacheMaxImages))
           ? p.getInt(_kArtworkCacheMaxImages)!
           : 32,
+      historySkipAfterSeconds: (p.getInt(_kHistorySkipAfterSeconds) ??
+              defaultHistorySkipAfterSeconds)
+          .clamp(0, 10)
+          .toInt(),
       loaded: true,
     );
     _applyArtworkCacheLimits();
@@ -557,6 +568,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       p.setString(_kLanguage, state.language),
       p.setInt(_kArtworkCacheMaxMb, state.artworkCacheMaxMb),
       p.setInt(_kArtworkCacheMaxImages, state.artworkCacheMaxImages),
+      p.setInt(_kHistorySkipAfterSeconds, state.historySkipAfterSeconds),
     ]);
   }
 
@@ -885,6 +897,13 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     if (!artworkCacheImageOptions.contains(value)) return;
     state = state.copyWith(artworkCacheMaxImages: value);
     _applyArtworkCacheLimits();
+    _save();
+  }
+
+  void setHistorySkipAfterSeconds(int seconds) {
+    state = state.copyWith(
+      historySkipAfterSeconds: seconds.clamp(0, 10).toInt(),
+    );
     _save();
   }
 

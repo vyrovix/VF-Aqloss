@@ -101,6 +101,7 @@ Map<String, dynamic> settingsToJson(SettingsState s) => {
   'language': s.language,
   'artworkCacheMaxMb': s.artworkCacheMaxMb,
   'artworkCacheMaxImages': s.artworkCacheMaxImages,
+  'historySkipAfterSeconds': s.historySkipAfterSeconds,
 };
 
 SettingsState settingsFromJson(
@@ -233,6 +234,11 @@ SettingsState settingsFromJson(
         artworkCacheImageOptions.contains(artworkCacheMaxImages)
         ? artworkCacheMaxImages!
         : 32,
+    historySkipAfterSeconds:
+        (_finiteNumberOrNull(json['historySkipAfterSeconds'])?.toInt() ??
+                defaultHistorySkipAfterSeconds)
+            .clamp(0, 10)
+            .toInt(),
     loaded: true,
   );
 }

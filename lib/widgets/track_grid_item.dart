@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/models/audio_format.dart';
+import 'package:aqloss/providers/history_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/widgets/shared/mini_album_art.dart';
@@ -56,6 +57,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
   @override
   Widget build(BuildContext context) {
     final player = ref.watch(playerProvider);
+    final history = ref.watch(historyProvider);
     final isPlaying = player.currentTrack?.path == widget.track.path;
     final format = AudioFormat.fromExtension(widget.track.format);
     final isDesktop = Platform.isLinux;
@@ -63,6 +65,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
 
     final content = _GridContent(
       track: widget.track,
+      history: history,
       artBytes: _artBytes,
       isPlaying: isPlaying,
       format: format,
@@ -134,6 +137,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
 
 class _GridContent extends StatelessWidget {
   final Track track;
+  final HistoryState history;
   final Uint8List? artBytes;
   final bool isPlaying;
   final AudioFormat format;
@@ -142,6 +146,7 @@ class _GridContent extends StatelessWidget {
 
   const _GridContent({
     required this.track,
+    required this.history,
     required this.artBytes,
     required this.isPlaying,
     required this.format,
@@ -249,6 +254,18 @@ class _GridContent extends StatelessWidget {
                     fontSize: 10,
                     color: isM3
                         ? cs.onSurface.withValues(alpha: 0.35)
+                        : aq.onSurfaceMuted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  history.libraryStatsLabel(track),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: isM3
+                        ? cs.onSurface.withValues(alpha: 0.42)
                         : aq.onSurfaceMuted,
                   ),
                 ),
