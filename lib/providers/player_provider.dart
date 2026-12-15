@@ -43,6 +43,9 @@ class PlayerState {
   final DateTime? sleepUntil;
   final double? loopASecs;
   final double? loopBSecs;
+  final double listenedSeconds;
+  final DateTime? listeningStartedAt;
+  final bool trackingListening;
 
   const PlayerState({
     this.currentTrack,
@@ -57,6 +60,9 @@ class PlayerState {
     this.sleepUntil,
     this.loopASecs,
     this.loopBSecs,
+    this.listenedSeconds = 0,
+    this.listeningStartedAt,
+    this.trackingListening = false,
   });
 
   bool get sleepActive => sleepMode != SleepTimerMode.off;
@@ -79,6 +85,10 @@ class PlayerState {
     double? loopBSecs,
     bool clearLoopA = false,
     bool clearLoopB = false,
+    double? listenedSeconds,
+    DateTime? listeningStartedAt,
+    bool clearListeningStartedAt = false,
+    bool? trackingListening,
   }) => PlayerState(
     currentTrack: currentTrack ?? this.currentTrack,
     status: status ?? this.status,
@@ -92,6 +102,11 @@ class PlayerState {
     sleepUntil: clearSleepUntil ? null : (sleepUntil ?? this.sleepUntil),
     loopASecs: clearLoopA ? null : (loopASecs ?? this.loopASecs),
     loopBSecs: clearLoopB ? null : (loopBSecs ?? this.loopBSecs),
+    listenedSeconds: listenedSeconds ?? this.listenedSeconds,
+    listeningStartedAt: clearListeningStartedAt
+        ? null
+        : (listeningStartedAt ?? this.listeningStartedAt),
+    trackingListening: trackingListening ?? this.trackingListening,
   );
 
   bool get hasPrevious => queueIndex > 0;
@@ -162,30 +177,48 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   }
 
   Future<void> persistPlayback() async {
-    final t = state.currentTrack;
+    final snapshot = state;
+    final listeningTrack = _listeningTrack;
+    final listeningStartedAt = _listeningStartedAt;
+    final listenedSeconds = _listenedSeconds;
+    final listeningPositionSecs = _lastListeningPositionSecs;
+    await PositionStore.instance.ensureLoaded();
+    final t = snapshot.currentTrack;
     if (t != null) {
       PositionStore.instance.remember(
         t.path,
-        state.position.inMilliseconds / 1000.0,
+        snapshot.position.inMilliseconds / 1000.0,
         t.durationSecs,
         force: true,
       );
     }
-    if (state.queue.isEmpty) return;
+    if (listeningTrack != null && listeningStartedAt != null) {
+      await PositionStore.instance.saveListeningProgress(
+        ListeningProgress(
+          trackPath: listeningTrack.path,
+          playedAt: listeningStartedAt,
+          listenedSeconds: listenedSeconds,
+          positionSecs:
+              listeningPositionSecs ??
+              snapshot.position.inMilliseconds / 1000.0,
+        ),
+      );
+    }
+    if (snapshot.queue.isEmpty) return;
     final win = sessionQueueWindow(
-      length: state.queue.length,
-      index: state.queueIndex,
+      length: snapshot.queue.length,
+      index: snapshot.queueIndex,
     );
     final paths = [
-      for (var i = win.start; i < win.end; i++) state.queue[i].path,
+      for (var i = win.start; i < win.end; i++) snapshot.queue[i].path,
     ];
     await PositionStore.instance.saveSession(
       PlaybackSession(
         paths: paths,
         index: win.index,
-        positionSecs: state.position.inMilliseconds / 1000.0,
-        loopMode: state.loopMode.index,
-        shuffle: state.shuffle,
+        positionSecs: snapshot.position.inMilliseconds / 1000.0,
+        loopMode: snapshot.loopMode.index,
+        shuffle: snapshot.shuffle,
       ),
     );
   }
@@ -452,10 +485,16 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       status: PlayerStatus.loading,
       currentTrack: track,
       position: Duration.zero,
+      listenedSeconds: 0,
+      trackingListening: false,
+      clearListeningStartedAt: true,
       clearLoopA: true,
       clearLoopB: true,
     );
     await _finishListening();
+    await PositionStore.instance.clearListeningProgressForOtherTrack(
+      track.path,
+    );
     try {
       if (stopFirst) await AudioService.stop();
       if (!File(track.path).existsSync()) {
@@ -495,6 +534,12 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         _needTrackStartOnPlay = true;
         if (!mounted) return;
         state = state.copyWith(status: PlayerStatus.paused, position: startPos);
+        if (resume) {
+          await _restoreListeningIfAvailable(
+            track,
+            startPositionSecs: start,
+          );
+        }
         DiscordService.update(state, positionSecs: start);
         return;
       }
@@ -505,7 +550,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       DiscordService.update(state, positionSecs: start);
       ScrobbleController.instance.onTrackStart(track);
       PluginRegistry.instance.dispatchTrackStart(TrackStartEvent(track));
-      _beginListening(track, startPositionSecs: start);
+      await _beginListening(track, startPositionSecs: start);
       _startTimer();
     } catch (e) {
       Logger.errorPlayerProvider('load failed: $e');
@@ -572,7 +617,11 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         _needTrackStartOnPlay = false;
         ScrobbleController.instance.onTrackStart(track);
         PluginRegistry.instance.dispatchTrackStart(TrackStartEvent(track));
-        _beginListening(track, startPositionSecs: pos);
+        if (_listeningTrack == null) {
+          await _beginListening(track, startPositionSecs: pos);
+        } else {
+          _lastListeningPositionSecs = pos;
+        }
       }
       state = state.copyWith(status: PlayerStatus.playing);
       DiscordService.update(state, positionSecs: pos);
@@ -600,7 +649,11 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       if (state.status == PlayerStatus.playing) {
         _sampleListeningPosition(pos.inMilliseconds / 1000.0);
       }
-      state = state.copyWith(status: PlayerStatus.paused, position: pos);
+      state = state.copyWith(
+        status: PlayerStatus.paused,
+        position: pos,
+        listenedSeconds: _listenedSeconds,
+      );
       DiscordService.update(state);
       PluginRegistry.instance.dispatchPlayPause(
         PlayPauseEvent(isPlaying: false, position: state.position),
@@ -644,6 +697,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       await AudioService.seek(sec);
       if (!mounted) return;
       state = state.copyWith(position: position);
+      _lastListeningPositionSecs = sec;
       if (state.status == PlayerStatus.playing) {
         DiscordService.updateAfterSeek(state, sec);
       }
@@ -674,6 +728,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       await AudioService.seek(sec);
       if (!mounted) return;
       state = state.copyWith(position: position);
+      _lastListeningPositionSecs = sec;
       if (state.status == PlayerStatus.playing) {
         DiscordService.updateAfterSeek(state, sec);
       }
@@ -881,11 +936,54 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     _positionTimer = null;
   }
 
-  void _beginListening(Track track, {required double startPositionSecs}) {
+  Future<void> _beginListening(
+    Track track, {
+    required double startPositionSecs,
+  }) async {
+    await PositionStore.instance.ensureLoaded();
+    final saved = PositionStore.instance.listeningProgress;
+    final canResume =
+        saved != null && saved.matchesResume(track.path, startPositionSecs);
+
     _listeningTrack = track;
-    _listeningStartedAt = DateTime.now();
-    _listenedSeconds = 0;
+    _listeningStartedAt = canResume ? saved.playedAt : DateTime.now();
+    _listenedSeconds = canResume ? saved.listenedSeconds : 0;
     _lastListeningPositionSecs = startPositionSecs;
+    if (!canResume && saved != null) {
+      await PositionStore.instance.clearListeningProgress();
+    }
+    if (mounted) {
+      state = state.copyWith(
+        listenedSeconds: _listenedSeconds,
+        listeningStartedAt: _listeningStartedAt,
+        trackingListening: true,
+      );
+    }
+  }
+
+  Future<void> _restoreListeningIfAvailable(
+    Track track, {
+    required double startPositionSecs,
+  }) async {
+    await PositionStore.instance.ensureLoaded();
+    final saved = PositionStore.instance.listeningProgress;
+    if (saved == null) return;
+    if (!saved.matchesResume(track.path, startPositionSecs)) {
+      await PositionStore.instance.clearListeningProgress();
+      return;
+    }
+
+    _listeningTrack = track;
+    _listeningStartedAt = saved.playedAt;
+    _listenedSeconds = saved.listenedSeconds;
+    _lastListeningPositionSecs = startPositionSecs;
+    if (mounted) {
+      state = state.copyWith(
+        listenedSeconds: _listenedSeconds,
+        listeningStartedAt: _listeningStartedAt,
+        trackingListening: true,
+      );
+    }
   }
 
   void _sampleListeningPosition(double positionSecs) {
@@ -908,6 +1006,14 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     try {
       final position = await backend.getPosition();
       _sampleListeningPosition(position.positionSecs);
+      if (mounted) {
+        state = state.copyWith(
+          position: Duration(
+            milliseconds: (position.positionSecs * 1000).round(),
+          ),
+          listenedSeconds: _listenedSeconds,
+        );
+      }
     } catch (_) {
       _sampleListeningPosition(state.position.inMilliseconds / 1000.0);
     }
@@ -926,7 +1032,14 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     _listeningStartedAt = null;
     _listenedSeconds = 0;
     _lastListeningPositionSecs = null;
-
+    if (mounted) {
+      state = state.copyWith(
+        listenedSeconds: 0,
+        clearListeningStartedAt: true,
+        trackingListening: false,
+      );
+    }
+    await PositionStore.instance.clearListeningProgress();
     await _historyNotifier?.recordPlay(
       track,
       listenedSeconds: listenedSeconds,
@@ -935,9 +1048,10 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     );
   }
 
-  Future<void> finalizeListening() async {
+  Future<void> checkpointPlayback() async {
+    _stopTimer();
     await _sampleCurrentListeningPosition();
-    await _finishListening();
+    await persistPlayback();
   }
 
   Future<void> _poll() async {
@@ -1020,6 +1134,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       }
       state = state.copyWith(
         position: newPos,
+        listenedSeconds: _listenedSeconds,
         currentTrack: effDur != state.currentTrack?.duration
             ? state.currentTrack?.copyWithDuration(effDur)
             : state.currentTrack,
@@ -1164,9 +1279,8 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   void dispose() {
     _sleepTimer?.cancel();
     _stopTimer();
-    unawaited(finalizeListening());
-    _disposed = true;
     unawaited(persistPlayback());
+    _disposed = true;
     AudioService.stopWatchdog();
     ScrobbleController.instance.dispose();
     DiscordService.dispose();

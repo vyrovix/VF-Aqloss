@@ -5,6 +5,8 @@ import 'package:aqloss/models/track.dart';
 import 'package:aqloss/providers/history_provider.dart';
 import 'package:aqloss/providers/library_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
+import 'package:aqloss/providers/accent_provider.dart';
+import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/ui/m3/widgets/m3_page_scaffold.dart';
 import 'package:aqloss/widgets/shared/mini_album_art.dart';
@@ -96,6 +98,9 @@ class _HistoryTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
+    final player = ref.watch(playerProvider);
+    final skipAfterSeconds =
+        ref.watch(settingsProvider).historySkipAfterSeconds;
 
     if (!history.loaded) {
       return const Center(
@@ -107,7 +112,25 @@ class _HistoryTab extends ConsumerWidget {
       );
     }
 
-    if (history.entries.isEmpty) {
+    final currentTrack = player.currentTrack;
+    final currentEntry = player.trackingListening &&
+            currentTrack != null &&
+            (skipAfterSeconds == 0 ||
+                player.listenedSeconds >= skipAfterSeconds)
+        ? HistoryEntry(
+            track: currentTrack,
+            playedAt: player.listeningStartedAt ?? DateTime.now(),
+            playNumber: history.latestPlayNumber(currentTrack.path) + 1,
+            listenedSeconds: player.listenedSeconds,
+            percentPlayed: currentTrack.durationSecs > 0
+                ? (player.listenedSeconds / currentTrack.durationSecs * 100)
+                    .clamp(0.0, 100.0)
+                    .toDouble()
+                : null,
+          )
+        : null;
+
+    if (history.entries.isEmpty && currentEntry == null) {
       return _EmptyState(
         icon: Icons.history_rounded,
         title: tr('history.empty'),
@@ -117,7 +140,11 @@ class _HistoryTab extends ConsumerWidget {
 
     // Group by date
     final grouped = <String, List<HistoryEntry>>{};
-    for (final e in history.entries) {
+    final visibleEntries = [
+      if (currentEntry != null) currentEntry,
+      ...history.entries,
+    ];
+    for (final e in visibleEntries) {
       final key = _dateLabel(e.playedAt);
       grouped.putIfAbsent(key, () => []).add(e);
     }
@@ -135,7 +162,11 @@ class _HistoryTab extends ConsumerWidget {
             itemBuilder: (context, idx) {
               final key = grouped.keys.elementAt(idx);
               final entries = grouped[key]!;
-              return _DateSection(label: key, entries: entries);
+              return _DateSection(
+                label: key,
+                entries: entries,
+                currentEntry: currentEntry,
+              );
             },
           ),
         ),
@@ -245,7 +276,12 @@ class _StatChip extends StatelessWidget {
 class _DateSection extends ConsumerWidget {
   final String label;
   final List<HistoryEntry> entries;
-  const _DateSection({required this.label, required this.entries});
+  final HistoryEntry? currentEntry;
+  const _DateSection({
+    required this.label,
+    required this.entries,
+    this.currentEntry,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -253,7 +289,11 @@ class _DateSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         UiSectionHeader(title: label),
-        for (final entry in entries) _HistoryTile(entry: entry),
+        for (final entry in entries)
+          _HistoryTile(
+            entry: entry,
+            isCurrent: identical(entry, currentEntry),
+          ),
       ],
     );
   }
@@ -261,18 +301,29 @@ class _DateSection extends ConsumerWidget {
 
 class _HistoryTile extends ConsumerWidget {
   final HistoryEntry entry;
-  const _HistoryTile({required this.entry});
+  final bool isCurrent;
+  const _HistoryTile({required this.entry, this.isCurrent = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final history = ref.watch(historyProvider);
     final isLoved = history.isLoved(entry.track);
-    final player = ref.watch(playerProvider);
-    final isPlaying = player.currentTrack?.path == entry.track.path;
+    final accent = ref.watch(accentColorProvider) ?? cs.primary;
     final track = entry.track;
+    final average = history.averagePercentPlayed(track.path);
+    final percentageLabels = [
+      if (entry.percentPlayed != null)
+        trFill('history.played_percent', {
+          'percent': entry.percentPlayed!.round().toString(),
+        }),
+      if (average != null)
+        trFill('history.avg_percent', {'percent': average.round().toString()}),
+    ];
 
     return _HoverableTile(
+      highlighted: isCurrent,
+      highlightColor: accent,
       onTap: () {
         final entries = ref.read(historyProvider).entries;
         final queue = entries.map((e) => e.track).toList();
@@ -296,7 +347,7 @@ class _HistoryTile extends ConsumerWidget {
         child: Row(
           children: [
             // Art
-            MiniAlbumArt(path: track.path, size: 36, playing: isPlaying),
+            MiniAlbumArt(path: track.path, size: 36, playing: isCurrent),
             const SizedBox(width: 10),
 
             // Info
@@ -308,10 +359,12 @@ class _HistoryTile extends ConsumerWidget {
                     track.displayTitle,
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: isPlaying
-                          ? cs.onSurface
+                      color: isCurrent
+                          ? accent
                           : cs.onSurface.withValues(alpha: 0.80),
-                      fontWeight: isPlaying ? FontWeight.w500 : FontWeight.w400,
+                      fontWeight: isCurrent
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -326,17 +379,20 @@ class _HistoryTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${trFill('history.played_percent', {'percent': entry.percentPlayed?.round().toString() ?? '—'})} · '
-                    '${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(track.path)?.round().toString() ?? '—'})}',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: cs.onSurface.withValues(alpha: 0.38),
+                  if (percentageLabels.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      percentageLabels.join(' · '),
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: isCurrent
+                            ? accent.withValues(alpha: 0.85)
+                            : cs.onSurface.withValues(alpha: 0.38),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -514,7 +570,7 @@ class _LovedTile extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${history.playCount(track.path)}x · ${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(track.path)?.round().toString() ?? '—'})}',
+                    _trackStatsLabel(history, track.path),
                     style: TextStyle(
                       fontSize: 9.5,
                       color: cs.onSurface.withValues(alpha: 0.38),
@@ -596,7 +652,7 @@ class _GhostSection extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${history.playCount(path)}x · ${trFill('history.avg_percent', {'percent': history.averagePercentPlayed(path)?.round().toString() ?? '—'})}',
+                        _trackStatsLabel(history, path),
                         style: TextStyle(
                           fontSize: 9.5,
                           color: cs.onSurface.withValues(alpha: 0.30),
@@ -629,6 +685,15 @@ class _GhostSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+String _trackStatsLabel(HistoryState history, String path) {
+  final average = history.averagePercentPlayed(path);
+  return [
+    '${history.playCount(path)}x',
+    if (average != null)
+      trFill('history.avg_percent', {'percent': average.round().toString()}),
+  ].join(' · ');
 }
 
 // Love button
@@ -781,10 +846,14 @@ class _HoverableTile extends StatefulWidget {
   final Widget Function(bool hovered) builder;
   final VoidCallback onTap;
   final void Function(TapDownDetails)? onSecondaryTapDown;
+  final bool highlighted;
+  final Color? highlightColor;
   const _HoverableTile({
     required this.builder,
     required this.onTap,
     this.onSecondaryTapDown,
+    this.highlighted = false,
+    this.highlightColor,
   });
 
   @override
@@ -807,7 +876,9 @@ class _HoverableTileState extends State<_HoverableTile> {
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 100),
-          color: _hovered
+          color: widget.highlighted
+              ? (widget.highlightColor ?? cs.primary).withValues(alpha: 0.10)
+              : _hovered
               ? cs.onSurface.withValues(alpha: 0.03)
               : Colors.transparent,
           child: widget.builder(_hovered),

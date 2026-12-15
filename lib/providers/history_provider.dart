@@ -123,16 +123,17 @@ class HistoryState {
     return count == 0 ? null : total / count;
   }
 
-  String averagePercentLabel(String path) {
+  String? averagePercentLabel(String path) {
     final average = averagePercentPlayed(path);
-    return average == null ? '—%' : '${average.round()}%';
+    return average == null ? null : '${average.round()}%';
   }
 
   String libraryStatsLabel(Track track) {
     final duration = track.duration.inSeconds.clamp(0, 1 << 31);
     final minutes = (duration ~/ 60).toString().padLeft(2, '0');
     final seconds = (duration % 60).toString().padLeft(2, '0');
-    return '${averagePercentLabel(track.path)} · '
+    final average = averagePercentLabel(track.path);
+    return '${average == null ? '' : '$average · '}'
         '${playCount(track.path)}x $minutes:$seconds';
   }
 

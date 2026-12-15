@@ -58,6 +58,27 @@ void main() {
     },
   );
 
+  test('songs without listening percentages omit the percent label', () async {
+    final track = _track(duration: 100);
+    final notifier = HistoryNotifier();
+    await notifier.ensureLoaded();
+
+    expect(notifier.state.averagePercentLabel(track.path), isNull);
+    expect(notifier.state.libraryStatsLabel(track), '0x 01:40');
+
+    await notifier.recordPlay(
+      track,
+      listenedSeconds: 0,
+      playedAt: DateTime.now(),
+      skipAfterSeconds: 0,
+    );
+
+    // A real play with a zero listen duration is valid when skip filtering is
+    // disabled, but it still has a recorded percentage of 0%.
+    expect(notifier.state.averagePercentLabel(track.path), '0%');
+    expect(notifier.state.libraryStatsLabel(track), '0% · 1x 01:40');
+  });
+
   test('legacy entries receive chronological play ordinals', () async {
     final track = _track();
     final older = DateTime.utc(2026, 12, 12);
