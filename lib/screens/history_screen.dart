@@ -99,8 +99,9 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
-    final skipAfterSeconds =
-        ref.watch(settingsProvider).historySkipAfterSeconds;
+    final skipAfterSeconds = ref
+        .watch(settingsProvider)
+        .historySkipAfterSeconds;
 
     if (!history.loaded) {
       return const Center(
@@ -113,7 +114,8 @@ class _HistoryTab extends ConsumerWidget {
     }
 
     final currentTrack = player.currentTrack;
-    final currentEntry = player.trackingListening &&
+    final currentEntry =
+        player.trackingListening &&
             currentTrack != null &&
             (skipAfterSeconds == 0 ||
                 player.listenedSeconds >= skipAfterSeconds)
@@ -124,8 +126,8 @@ class _HistoryTab extends ConsumerWidget {
             listenedSeconds: player.listenedSeconds,
             percentPlayed: currentTrack.durationSecs > 0
                 ? (player.listenedSeconds / currentTrack.durationSecs * 100)
-                    .clamp(0.0, 100.0)
-                    .toDouble()
+                      .clamp(0.0, 100.0)
+                      .toDouble()
                 : null,
           )
         : null;
@@ -290,10 +292,7 @@ class _DateSection extends ConsumerWidget {
       children: [
         UiSectionHeader(title: label),
         for (final entry in entries)
-          _HistoryTile(
-            entry: entry,
-            isCurrent: identical(entry, currentEntry),
-          ),
+          _HistoryTile(entry: entry, isCurrent: identical(entry, currentEntry)),
       ],
     );
   }
@@ -362,9 +361,7 @@ class _HistoryTile extends ConsumerWidget {
                       color: isCurrent
                           ? accent
                           : cs.onSurface.withValues(alpha: 0.80),
-                      fontWeight: isCurrent
-                          ? FontWeight.w600
-                          : FontWeight.w400,
+                      fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w400,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

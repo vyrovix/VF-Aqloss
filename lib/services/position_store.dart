@@ -32,8 +32,7 @@ class ListeningProgress {
 
   bool matchesResume(String path, double positionSecs) =>
       trackPath == path &&
-      (this.positionSecs - positionSecs).abs() <=
-          resumePositionToleranceSecs;
+      (this.positionSecs - positionSecs).abs() <= resumePositionToleranceSecs;
 
   static ListeningProgress? fromJson(Map<String, dynamic> json) {
     final path = json['trackPath'];
@@ -199,10 +198,7 @@ class PositionStore {
     _listeningProgress = progress;
     try {
       final prefs = await AqlossPreferences.getInstance();
-      await prefs.setString(
-        _kListeningProgress,
-        jsonEncode(progress.toJson()),
-      );
+      await prefs.setString(_kListeningProgress, jsonEncode(progress.toJson()));
     } catch (_) {}
   }
 

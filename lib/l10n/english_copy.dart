@@ -359,8 +359,7 @@ const kEnglishCopy = <String, String>{
   'display.reset': 'Reset all to defaults',
   'navigation.history': 'HISTORY',
   'navigation.skip_threshold': 'Skip threshold',
-  'navigation.skip_threshold_sub':
-      'Tracks listened to for less than this time are not added to History or play counts. Turn it off to count every playback.',
+  'navigation.skip_threshold_sub': 'Tracks listened to for less than this time are not added to History or play counts. Turn it off to count every playback.',
   'navigation.off': 'Off',
   'shortcuts.app': 'APP',
   'shortcuts.press': 'Press a key…',

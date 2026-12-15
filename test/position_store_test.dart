@@ -42,22 +42,25 @@ void main() {
     expect(progress.matchesResume('/music/other.flac', 24), isFalse);
   });
 
-  test('finishing or changing tracks clears saved listening progress', () async {
-    final store = PositionStore();
-    await store.ensureLoaded();
-    await store.saveListeningProgress(
-      ListeningProgress(
-        trackPath: '/music/song.flac',
-        playedAt: DateTime.utc(2026, 12, 14, 12),
-        listenedSeconds: 24,
-        positionSecs: 24,
-      ),
-    );
+  test(
+    'finishing or changing tracks clears saved listening progress',
+    () async {
+      final store = PositionStore();
+      await store.ensureLoaded();
+      await store.saveListeningProgress(
+        ListeningProgress(
+          trackPath: '/music/song.flac',
+          playedAt: DateTime.utc(2026, 12, 14, 12),
+          listenedSeconds: 24,
+          positionSecs: 24,
+        ),
+      );
 
-    await store.clearListeningProgressForOtherTrack('/music/other.flac');
+      await store.clearListeningProgressForOtherTrack('/music/other.flac');
 
-    expect(store.listeningProgress, isNull);
-    final preferences = await AqlossPreferences.getInstance();
-    expect(preferences.getString('aqloss_listening_progress'), isNull);
-  });
+      expect(store.listeningProgress, isNull);
+      final preferences = await AqlossPreferences.getInstance();
+      expect(preferences.getString('aqloss_listening_progress'), isNull);
+    },
+  );
 }

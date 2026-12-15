@@ -33,17 +33,21 @@ void main() {
         await notifier.recordPlay(
           track,
           listenedSeconds: seconds,
-          playedAt: DateTime.utc(2026, 12, 14, 12).add(
-            Duration(seconds: seconds.toInt()),
-          ),
+          playedAt: DateTime.utc(
+            2026,
+            12,
+            14,
+            12,
+          ).add(Duration(seconds: seconds.toInt())),
           skipAfterSeconds: 0,
         );
       }
 
-      expect(
-        notifier.state.entries.map((entry) => entry.playNumber).toList(),
-        [3, 2, 1],
-      );
+      expect(notifier.state.entries.map((entry) => entry.playNumber).toList(), [
+        3,
+        2,
+        1,
+      ]);
       expect(notifier.state.averagePercentPlayed(track.path), 50);
       expect(notifier.state.libraryStatsLabel(track), '50% · 3x 01:40');
 
@@ -105,10 +109,11 @@ void main() {
     final notifier = HistoryNotifier();
     await notifier.ensureLoaded();
 
-    expect(
-      notifier.state.entries.map((entry) => entry.playNumber).toList(),
-      [3, 2, 1],
-    );
+    expect(notifier.state.entries.map((entry) => entry.playNumber).toList(), [
+      3,
+      2,
+      1,
+    ]);
     final preferences = await AqlossPreferences.getInstance();
     final stored = preferences.getStringList('aqloss_play_history')!;
     expect(

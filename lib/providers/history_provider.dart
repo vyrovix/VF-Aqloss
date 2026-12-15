@@ -104,8 +104,7 @@ class HistoryState {
   int latestPlayNumber(String path) {
     var latest = 0;
     for (final entry in entries) {
-      if (entry.track.path == path &&
-          (entry.playNumber ?? 0) > latest) {
+      if (entry.track.path == path && (entry.playNumber ?? 0) > latest) {
         latest = entry.playNumber!;
       }
     }
@@ -213,7 +212,9 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     final rawLoved = preferences.getString(_kLovedKey);
     if (rawLoved != null) {
       try {
-        lovedPaths.addAll((jsonDecode(rawLoved) as List<dynamic>).cast<String>());
+        lovedPaths.addAll(
+          (jsonDecode(rawLoved) as List<dynamic>).cast<String>(),
+        );
       } catch (_) {}
     }
 

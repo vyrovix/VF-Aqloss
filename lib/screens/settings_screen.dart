@@ -1609,9 +1609,8 @@ class _NavigationPane extends ConsumerWidget {
               min: 0,
               max: 10,
               divisions: 10,
-              label: (value) => value.round() == 0
-                  ? 'navigation.off'
-                  : '${value.round()}s',
+              label: (value) =>
+                  value.round() == 0 ? 'navigation.off' : '${value.round()}s',
               onChanged: (value) =>
                   notifier.setHistorySkipAfterSeconds(value.round()),
             ),

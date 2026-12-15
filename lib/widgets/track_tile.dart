@@ -240,7 +240,9 @@ class _TileBodyState extends ConsumerState<_TileBody> {
                 children: [
                   Consumer(
                     builder: (context, ref, _) => Text(
-                      ref.watch(historyProvider).libraryStatsLabel(widget.track),
+                      ref
+                          .watch(historyProvider)
+                          .libraryStatsLabel(widget.track),
                       style: TextStyle(
                         fontSize: 10.5,
                         color: aq.onSurface.withValues(alpha: 0.36),
@@ -432,7 +434,9 @@ class _M3TileBodyState extends ConsumerState<_M3TileBody> {
                 children: [
                   Consumer(
                     builder: (context, ref, _) => Text(
-                      ref.watch(historyProvider).libraryStatsLabel(widget.track),
+                      ref
+                          .watch(historyProvider)
+                          .libraryStatsLabel(widget.track),
                       style: TextStyle(
                         fontSize: 10.5,
                         color: cs.onSurfaceVariant,

@@ -18,6 +18,7 @@ import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/services/discord_service.dart';
 import 'package:aqloss/services/position_store.dart';
 import 'package:aqloss/util/ab_loop.dart';
+import 'package:aqloss/util/listening_progress.dart';
 import 'package:aqloss/util/missing_files.dart';
 import 'package:aqloss/util/playback.dart';
 import 'package:aqloss/util/sleep_timer.dart';
@@ -142,8 +143,6 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   DateTime? _listeningStartedAt;
   double _listenedSeconds = 0;
   double? _lastListeningPositionSecs;
-
-  static const double _maxListenSampleDeltaSecs = 1.5;
 
   PlayerNotifier() : super(const PlayerState()) {
     _restoreVolume();
@@ -535,10 +534,7 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
         if (!mounted) return;
         state = state.copyWith(status: PlayerStatus.paused, position: startPos);
         if (resume) {
-          await _restoreListeningIfAvailable(
-            track,
-            startPositionSecs: start,
-          );
+          await _restoreListeningIfAvailable(track, startPositionSecs: start);
         }
         DiscordService.update(state, positionSecs: start);
         return;
@@ -594,6 +590,8 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
             await AudioService.loadTrack(track.path);
             if (!mounted) return;
             if (posSecs > 0.5) await AudioService.seek(posSecs);
+            // This is an internal resume seek, not listening progress.
+            _lastListeningPositionSecs = posSecs;
             await AudioService.play();
           } catch (e2) {
             Logger.errorPlayerProvider(
@@ -988,13 +986,16 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
 
   void _sampleListeningPosition(double positionSecs) {
     final previous = _lastListeningPositionSecs;
-    if (state.status == PlayerStatus.playing && !_seeking && previous != null) {
-      final delta = positionSecs - previous;
-      // Ignore seek jumps and discontinuities. Only forward progress sampled
-      // during normal playback contributes to the amount actually heard.
-      if (delta > 0 && delta <= _maxListenSampleDeltaSecs) {
-        _listenedSeconds += delta;
-      }
+    if (state.status == PlayerStatus.playing) {
+      final settings = _readSettings?.call();
+      final skipSilenceActive =
+          settings?.skipSilence == true && !backend.isExclusiveMode();
+      _listenedSeconds += listeningPositionDelta(
+        previousPositionSecs: previous,
+        positionSecs: positionSecs,
+        isSeeking: _seeking,
+        skipSilenceActive: skipSilenceActive,
+      );
     }
     _lastListeningPositionSecs = positionSecs;
   }

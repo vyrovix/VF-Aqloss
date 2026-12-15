@@ -485,10 +485,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           artworkCacheImageOptions.contains(p.getInt(_kArtworkCacheMaxImages))
           ? p.getInt(_kArtworkCacheMaxImages)!
           : 32,
-      historySkipAfterSeconds: (p.getInt(_kHistorySkipAfterSeconds) ??
-              defaultHistorySkipAfterSeconds)
-          .clamp(0, 10)
-          .toInt(),
+      historySkipAfterSeconds:
+          (p.getInt(_kHistorySkipAfterSeconds) ??
+                  defaultHistorySkipAfterSeconds)
+              .clamp(0, 10)
+              .toInt(),
       loaded: true,
     );
     _applyArtworkCacheLimits();
