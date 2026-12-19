@@ -100,8 +100,6 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
-    final resetAccent =
-        ref.watch(accentColorProvider) ?? Theme.of(context).colorScheme.primary;
     final showSkippedSongsInHistory = ref.watch(
       settingsProvider.select((settings) => settings.showSkippedSongsInHistory),
     );
@@ -178,18 +176,6 @@ class _HistoryTab extends ConsumerWidget {
                 currentEntry: currentEntry,
               );
             },
-          ),
-        ),
-
-        // Clear button
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
-          child: HoldToResetAction(
-            icon: Icons.history_rounded,
-            title: tr('navigation.reset_history'),
-            subtitle: tr('navigation.reset_history_sub'),
-            accentColor: resetAccent,
-            onReset: () => ref.read(historyProvider.notifier).clearHistory(),
           ),
         ),
       ],
