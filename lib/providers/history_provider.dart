@@ -337,6 +337,24 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     await _saveHistory();
   }
 
+  Future<void> clearLovedSongs({Iterable<Track> tracks = const []}) async {
+    await ensureLoaded();
+    if (state.lovedPaths.isEmpty) return;
+    final previouslyLoved = state.lovedPaths;
+    state = state.copyWith(lovedPaths: <String>{});
+    await _saveLoved();
+
+    // Keep configured loved-track services in sync for songs that are still
+    // present in the library. Missing files are still cleared locally above.
+    for (final track in tracks) {
+      if (!previouslyLoved.contains(track.path)) continue;
+      PluginRegistry.instance.dispatchTrackLoved(
+        TrackLovedEvent(track: track, loved: false),
+      );
+      LovedSync.push(track, loved: false);
+    }
+  }
+
   Future<bool> toggleLove(Track track) async {
     await ensureLoaded();
     final loved = Set<String>.from(state.lovedPaths);

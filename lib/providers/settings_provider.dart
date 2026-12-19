@@ -141,6 +141,8 @@ const _kLanguage = 'aqloss_language';
 const _kArtworkCacheMaxMb = 'aqloss_artwork_cache_max_mb';
 const _kArtworkCacheMaxImages = 'aqloss_artwork_cache_max_images';
 const _kLegacyHistorySkipAfterSeconds = 'aqloss_history_skip_after_seconds';
+const _kShowSkippedSongsInHistory = 'aqloss_show_skipped_songs_in_history';
+const _kShowNumberOfSkips = 'aqloss_show_number_of_skips';
 
 const artworkCacheMbOptions = [16, 32, 64, 128, 256];
 const artworkCacheImageOptions = [32, 64, 128, 256, 512];
@@ -195,6 +197,8 @@ class SettingsState {
   final String language;
   final int artworkCacheMaxMb;
   final int artworkCacheMaxImages;
+  final bool showSkippedSongsInHistory;
+  final bool showNumberOfSkips;
   final bool loaded;
 
   const SettingsState({
@@ -244,6 +248,8 @@ class SettingsState {
     this.language = '',
     this.artworkCacheMaxMb = 64,
     this.artworkCacheMaxImages = 32,
+    this.showSkippedSongsInHistory = true,
+    this.showNumberOfSkips = true,
     this.loaded = false,
   });
 
@@ -332,6 +338,8 @@ class SettingsState {
     String? language,
     int? artworkCacheMaxMb,
     int? artworkCacheMaxImages,
+    bool? showSkippedSongsInHistory,
+    bool? showNumberOfSkips,
     bool? loaded,
   }) => SettingsState(
     outputMode: outputMode ?? this.outputMode,
@@ -389,6 +397,9 @@ class SettingsState {
     language: language ?? this.language,
     artworkCacheMaxMb: artworkCacheMaxMb ?? this.artworkCacheMaxMb,
     artworkCacheMaxImages: artworkCacheMaxImages ?? this.artworkCacheMaxImages,
+    showSkippedSongsInHistory:
+        showSkippedSongsInHistory ?? this.showSkippedSongsInHistory,
+    showNumberOfSkips: showNumberOfSkips ?? this.showNumberOfSkips,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -482,6 +493,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           artworkCacheImageOptions.contains(p.getInt(_kArtworkCacheMaxImages))
           ? p.getInt(_kArtworkCacheMaxImages)!
           : 32,
+      showSkippedSongsInHistory:
+          p.getBool(_kShowSkippedSongsInHistory) ?? true,
+      showNumberOfSkips: p.getBool(_kShowNumberOfSkips) ?? true,
       loaded: true,
     );
     _applyArtworkCacheLimits();
@@ -561,7 +575,22 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       p.setString(_kLanguage, state.language),
       p.setInt(_kArtworkCacheMaxMb, state.artworkCacheMaxMb),
       p.setInt(_kArtworkCacheMaxImages, state.artworkCacheMaxImages),
+      p.setBool(
+        _kShowSkippedSongsInHistory,
+        state.showSkippedSongsInHistory,
+      ),
+      p.setBool(_kShowNumberOfSkips, state.showNumberOfSkips),
     ]);
+  }
+
+  void setShowSkippedSongsInHistory(bool value) {
+    state = state.copyWith(showSkippedSongsInHistory: value);
+    _save();
+  }
+
+  void setShowNumberOfSkips(bool value) {
+    state = state.copyWith(showNumberOfSkips: value);
+    _save();
   }
 
   void setAudioDevice(String id, AudioOutputMode mode) {

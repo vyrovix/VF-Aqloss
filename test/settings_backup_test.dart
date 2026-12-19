@@ -47,6 +47,8 @@ void main() {
       language: 'de',
       artworkCacheMaxMb: 128,
       artworkCacheMaxImages: 64,
+      showSkippedSongsInHistory: false,
+      showNumberOfSkips: false,
       loaded: true,
     );
     final playlists = [
@@ -88,6 +90,8 @@ void main() {
     expect(restored.language, 'de');
     expect(restored.artworkCacheMaxMb, 128);
     expect(restored.artworkCacheMaxImages, 64);
+    expect(restored.showSkippedSongsInHistory, isFalse);
+    expect(restored.showNumberOfSkips, isFalse);
     expect(payload.settings.containsKey('historySkipAfterSeconds'), isFalse);
     expect(restored.playbackSpeed, 1.25);
     expect(restored.uiFramework, UiFramework.material3);
@@ -129,6 +133,8 @@ void main() {
       'accentColor': 1e308,
       'artworkCacheMaxMb': 1e308,
       'artworkCacheMaxImages': 'many',
+      'showSkippedSongsInHistory': 'false',
+      'showNumberOfSkips': null,
       // Legacy backups may still contain this retired setting; it is ignored.
       'historySkipAfterSeconds': 15,
     });
@@ -149,6 +155,8 @@ void main() {
     expect(restored.accentColor, isNull);
     expect(restored.artworkCacheMaxMb, 64);
     expect(restored.artworkCacheMaxImages, 32);
+    expect(restored.showSkippedSongsInHistory, isTrue);
+    expect(restored.showNumberOfSkips, isTrue);
   });
 
   test('decodeBackup rejects non-string keys in settings maps', () {

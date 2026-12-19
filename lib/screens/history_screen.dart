@@ -5,6 +5,7 @@ import 'package:aqloss/models/track.dart';
 import 'package:aqloss/providers/history_provider.dart';
 import 'package:aqloss/providers/library_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
+import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/providers/accent_provider.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/ui/m3/widgets/m3_page_scaffold.dart';
@@ -98,6 +99,11 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
+    final showSkippedSongsInHistory = ref.watch(
+      settingsProvider.select(
+        (settings) => settings.showSkippedSongsInHistory,
+      ),
+    );
 
     if (!history.loaded) {
       return const Center(
@@ -129,7 +135,11 @@ class _HistoryTab extends ConsumerWidget {
           )
         : null;
 
-    if (history.entries.isEmpty && currentEntry == null) {
+    final visibleHistoryEntries = showSkippedSongsInHistory
+        ? history.entries
+        : history.entries.where((entry) => !entry.skipped).toList();
+
+    if (visibleHistoryEntries.isEmpty && currentEntry == null) {
       return _EmptyState(
         icon: Icons.history_rounded,
         title: tr('history.empty'),
@@ -141,7 +151,7 @@ class _HistoryTab extends ConsumerWidget {
     final grouped = <String, List<HistoryEntry>>{};
     final visibleEntries = [
       if (currentEntry != null) currentEntry,
-      ...history.entries,
+      ...visibleHistoryEntries,
     ];
     for (final e in visibleEntries) {
       final key = _dateLabel(e.playedAt);
@@ -151,7 +161,7 @@ class _HistoryTab extends ConsumerWidget {
     return Column(
       children: [
         // Stats bar
-        _HistoryStats(history: history),
+        _HistoryStats(entries: visibleHistoryEntries),
 
         // List
         Expanded(
@@ -210,14 +220,23 @@ class _HistoryTab extends ConsumerWidget {
 }
 
 class _HistoryStats extends StatelessWidget {
-  final HistoryState history;
-  const _HistoryStats({required this.history});
+  final List<HistoryEntry> entries;
+  const _HistoryStats({required this.entries});
 
   @override
   Widget build(BuildContext context) {
-    final todayCount = history.today.length;
-    final weekCount = history.thisWeek.length;
-    final totalCount = history.entries.length;
+    final now = DateTime.now();
+    final cutoff = now.subtract(const Duration(days: 7));
+    final todayCount = entries.where((entry) {
+      final date = entry.playedAt;
+      return date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day;
+    }).length;
+    final weekCount = entries
+        .where((entry) => entry.playedAt.isAfter(cutoff))
+        .length;
+    final totalCount = entries.length;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
@@ -304,6 +323,9 @@ class _HistoryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final history = ref.watch(historyProvider);
+    final showNumberOfSkips = ref.watch(
+      settingsProvider.select((settings) => settings.showNumberOfSkips),
+    );
     final isLoved = history.isLoved(entry.track);
     final accent = ref.watch(accentColorProvider) ?? cs.primary;
     final track = entry.track;
@@ -316,8 +338,8 @@ class _HistoryTile extends ConsumerWidget {
         }),
       if (average != null)
         trFill('history.avg_percent', {'percent': average.round().toString()}),
-      if (skippedCount == 1) tr('history.one_skip'),
-      if (skippedCount > 1)
+      if (showNumberOfSkips && skippedCount == 1) tr('history.one_skip'),
+      if (showNumberOfSkips && skippedCount > 1)
         trFill('history.skips', {'count': skippedCount.toString()}),
     ];
 
@@ -511,6 +533,9 @@ class _LovedTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final history = ref.watch(historyProvider);
+    final showNumberOfSkips = ref.watch(
+      settingsProvider.select((settings) => settings.showNumberOfSkips),
+    );
     final player = ref.watch(playerProvider);
     final isPlaying = player.currentTrack?.path == track.path;
 
@@ -570,7 +595,11 @@ class _LovedTile extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _trackStatsLabel(history, track.path),
+                    _trackStatsLabel(
+                      history,
+                      track.path,
+                      showNumberOfSkips: showNumberOfSkips,
+                    ),
                     style: TextStyle(
                       fontSize: 9.5,
                       color: cs.onSurface.withValues(alpha: 0.38),
@@ -602,6 +631,9 @@ class _GhostSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final history = ref.watch(historyProvider);
+    final showNumberOfSkips = ref.watch(
+      settingsProvider.select((settings) => settings.showNumberOfSkips),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -652,7 +684,11 @@ class _GhostSection extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _trackStatsLabel(history, path),
+                        _trackStatsLabel(
+                          history,
+                          path,
+                          showNumberOfSkips: showNumberOfSkips,
+                        ),
                         style: TextStyle(
                           fontSize: 9.5,
                           color: cs.onSurface.withValues(alpha: 0.30),
@@ -687,15 +723,19 @@ class _GhostSection extends ConsumerWidget {
   }
 }
 
-String _trackStatsLabel(HistoryState history, String path) {
+String _trackStatsLabel(
+  HistoryState history,
+  String path, {
+  required bool showNumberOfSkips,
+}) {
   final average = history.averagePercentPlayed(path);
   final skippedCount = history.skippedCount(path);
   return [
     '${history.playCount(path)}x',
     if (average != null)
       trFill('history.avg_percent', {'percent': average.round().toString()}),
-    if (skippedCount == 1) tr('history.one_skip'),
-    if (skippedCount > 1)
+    if (showNumberOfSkips && skippedCount == 1) tr('history.one_skip'),
+    if (showNumberOfSkips && skippedCount > 1)
       trFill('history.skips', {'count': skippedCount.toString()}),
   ].join(' · ');
 }

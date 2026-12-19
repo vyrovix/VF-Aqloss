@@ -101,6 +101,8 @@ Map<String, dynamic> settingsToJson(SettingsState s) => {
   'language': s.language,
   'artworkCacheMaxMb': s.artworkCacheMaxMb,
   'artworkCacheMaxImages': s.artworkCacheMaxImages,
+  'showSkippedSongsInHistory': s.showSkippedSongsInHistory,
+  'showNumberOfSkips': s.showNumberOfSkips,
 };
 
 SettingsState settingsFromJson(
@@ -233,6 +235,11 @@ SettingsState settingsFromJson(
         artworkCacheImageOptions.contains(artworkCacheMaxImages)
         ? artworkCacheMaxImages!
         : 32,
+    showSkippedSongsInHistory: _boolOr(
+      json['showSkippedSongsInHistory'],
+      true,
+    ),
+    showNumberOfSkips: _boolOr(json['showNumberOfSkips'], true),
     loaded: true,
   );
 }

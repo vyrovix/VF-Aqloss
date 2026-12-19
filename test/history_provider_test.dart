@@ -274,4 +274,62 @@ void main() {
       expect(notifier.state.skippedCount(track.path), 1);
     },
   );
+
+  test(
+    'clearing history preserves loved songs and clears all history stats',
+    () async {
+      final track = _track();
+      final notifier = HistoryNotifier();
+      await notifier.ensureLoaded();
+      await notifier.importLoved([track.path]);
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 80,
+        playedAt: DateTime.now(),
+      );
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 4,
+        playedAt: DateTime.now().add(const Duration(seconds: 1)),
+      );
+
+      await notifier.clearHistory();
+
+      expect(notifier.state.entries, isEmpty);
+      expect(notifier.state.playCount(track.path), 0);
+      expect(notifier.state.skippedCount(track.path), 0);
+      expect(notifier.state.averagePercentPlayed(track.path), isNull);
+      expect(notifier.state.uniqueTracksPlayed, 0);
+      expect(notifier.state.totalListeningTime, Duration.zero);
+      expect(notifier.state.isLoved(track), isTrue);
+    },
+  );
+
+  test(
+    'clearing loved songs leaves history and play statistics intact',
+    () async {
+      final track = _track();
+      final notifier = HistoryNotifier();
+      await notifier.ensureLoaded();
+      await notifier.importLoved([track.path]);
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 80,
+        playedAt: DateTime.now(),
+      );
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 4,
+        playedAt: DateTime.now().add(const Duration(seconds: 1)),
+      );
+
+      await notifier.clearLovedSongs();
+
+      expect(notifier.state.lovedPaths, isEmpty);
+      expect(notifier.state.entries, hasLength(2));
+      expect(notifier.state.playCount(track.path), 1);
+      expect(notifier.state.skippedCount(track.path), 1);
+      expect(notifier.state.averagePercentPlayed(track.path), 80);
+    },
+  );
 }

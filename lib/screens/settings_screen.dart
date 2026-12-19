@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:aqloss/l10n/l10n.dart';
@@ -20,6 +21,8 @@ import 'package:material_ui/material_ui.dart' hide ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/providers/audio_device_provider.dart';
+import 'package:aqloss/providers/accent_provider.dart';
+import 'package:aqloss/providers/history_provider.dart';
 import 'package:aqloss/providers/library_provider.dart';
 import 'package:aqloss/providers/playlist_provider.dart';
 import 'package:aqloss/providers/settings_provider.dart';
@@ -38,6 +41,7 @@ enum _SettingsPage {
   audioOutput,
   playback,
   dsp,
+  navigation,
   display,
   shortcuts,
   integrations,
@@ -52,6 +56,7 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.audioOutput => tr('settings.output'),
     _SettingsPage.playback => tr('settings.playback'),
     _SettingsPage.dsp => tr('settings.dsp'),
+    _SettingsPage.navigation => tr('settings.navigation'),
     _SettingsPage.display => tr('settings.display'),
     _SettingsPage.integrations => tr('settings.integrations'),
     _SettingsPage.shortcuts => tr('settings.shortcuts'),
@@ -65,6 +70,7 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.audioOutput => tr('settings.output_sub'),
     _SettingsPage.playback => tr('settings.playback_sub'),
     _SettingsPage.dsp => tr('settings.dsp_sub'),
+    _SettingsPage.navigation => tr('settings.navigation_sub'),
     _SettingsPage.display => tr('settings.display_sub'),
     _SettingsPage.integrations => tr('settings.integrations_sub'),
     _SettingsPage.shortcuts => tr('settings.shortcuts_sub'),
@@ -78,6 +84,7 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.audioOutput => Icons.speaker_outlined,
     _SettingsPage.playback => Icons.play_circle_outline_rounded,
     _SettingsPage.dsp => Icons.equalizer_rounded,
+    _SettingsPage.navigation => Icons.navigation_outlined,
     _SettingsPage.display => Icons.palette_outlined,
     _SettingsPage.integrations => Icons.extension_outlined,
     _SettingsPage.shortcuts => Icons.keyboard_outlined,
@@ -90,6 +97,7 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.musicFolders ||
     _SettingsPage.audioOutput => tr('sidebar.library_label'),
     _SettingsPage.playback || _SettingsPage.dsp => tr('sidebar.playback_label'),
+    _SettingsPage.navigation => tr('sidebar.navigation_label'),
     _SettingsPage.display ||
     _SettingsPage.integrations => tr('sidebar.appearance_label'),
     _SettingsPage.shortcuts ||
@@ -496,6 +504,7 @@ class _SettingsContent extends StatelessWidget {
       _SettingsPage.audioOutput => const _AudioOutputPane(),
       _SettingsPage.playback => const _PlaybackPane(),
       _SettingsPage.dsp => const _DspPane(),
+      _SettingsPage.navigation => const _NavigationPane(),
       _SettingsPage.display => const _DisplayPane(),
       _SettingsPage.integrations => const _IntegrationsPane(),
       _SettingsPage.shortcuts => const _ShortcutsPane(),
@@ -1404,6 +1413,79 @@ class _DspPane extends ConsumerWidget {
               },
               disabled: bitPerfect,
               disabledHint: kBitPerfectUnavailableHint,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// Navigation pane
+class _NavigationPane extends ConsumerWidget {
+  const _NavigationPane();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final accent =
+        ref.watch(accentColorProvider) ?? Theme.of(context).colorScheme.primary;
+
+    return _Pane(
+      page: _SettingsPage.navigation,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            tr('navigation.history').toUpperCase(),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+              color: context.stMuted().withValues(alpha: 0.72),
+            ),
+          ),
+        ),
+        _SettingsCard(
+          children: [
+            _ToggleRow(
+              icon: Icons.skip_next_rounded,
+              title: 'navigation.show_skipped',
+              subtitle: 'navigation.show_skipped_sub',
+              value: settings.showSkippedSongsInHistory,
+              onChanged: settingsNotifier.setShowSkippedSongsInHistory,
+            ),
+            _Div(),
+            _ToggleRow(
+              icon: Icons.numbers_rounded,
+              title: 'navigation.show_number_of_skips',
+              subtitle: 'navigation.show_number_of_skips_sub',
+              value: settings.showNumberOfSkips,
+              onChanged: settingsNotifier.setShowNumberOfSkips,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _SettingsCard(
+          children: [
+            _TimedConfirmAction(
+              icon: Icons.history_rounded,
+              title: tr('navigation.reset_history'),
+              subtitle: tr('navigation.reset_history_sub'),
+              accentColor: accent,
+              onConfirm: () =>
+                  ref.read(historyProvider.notifier).clearHistory(),
+            ),
+            _Div(),
+            _TimedConfirmAction(
+              icon: Icons.favorite_border_rounded,
+              title: tr('navigation.reset_loved_songs'),
+              subtitle: tr('navigation.reset_loved_songs_sub'),
+              accentColor: accent,
+              onConfirm: () => ref
+                  .read(historyProvider.notifier)
+                  .clearLovedSongs(tracks: ref.read(libraryProvider).tracks),
             ),
           ],
         ),
@@ -2899,6 +2981,199 @@ class _SettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
+      ),
+    );
+  }
+}
+
+/// A two-stage reset control. The first click arms confirmation, fills the
+/// control with the accent colour for one second, then opens a three-second
+/// confirmation window. Expiry or confirmation restores the normal styling.
+class _TimedConfirmAction extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accentColor;
+  final Future<void> Function() onConfirm;
+
+  const _TimedConfirmAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accentColor,
+    required this.onConfirm,
+  });
+
+  @override
+  State<_TimedConfirmAction> createState() => _TimedConfirmActionState();
+}
+
+class _TimedConfirmActionState extends State<_TimedConfirmAction>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fillController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+    reverseDuration: const Duration(milliseconds: 140),
+  );
+
+  Timer? _enableTimer;
+  Timer? _expiryTimer;
+  bool _armed = false;
+  bool _canConfirm = false;
+
+  void _armConfirmation() {
+    setState(() {
+      _armed = true;
+      _canConfirm = false;
+    });
+    _fillController.forward(from: 0);
+
+    _enableTimer = Timer(const Duration(seconds: 1), () {
+      if (!mounted || !_armed) return;
+      setState(() => _canConfirm = true);
+    });
+
+    // The confirmation button is available for three seconds after it
+    // becomes enabled, so the overall armed window is four seconds.
+    _expiryTimer = Timer(const Duration(seconds: 4), _disarmConfirmation);
+  }
+
+  void _disarmConfirmation() {
+    _enableTimer?.cancel();
+    _expiryTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _armed = false;
+      _canConfirm = false;
+    });
+    _fillController.reverse();
+  }
+
+  Future<void> _confirm() async {
+    if (!_armed || !_canConfirm) return;
+    _disarmConfirmation();
+    await widget.onConfirm();
+  }
+
+  @override
+  void dispose() {
+    _enableTimer?.cancel();
+    _expiryTimer?.cancel();
+    _fillController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isM3 = context.isMaterial3Ui;
+    final accentForeground =
+        ThemeData.estimateBrightnessForColor(widget.accentColor) ==
+            Brightness.light
+        ? Colors.black
+        : Colors.white;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: isM3 ? 16 : 14,
+        vertical: isM3 ? 10 : 11,
+      ),
+      child: Row(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: isM3 ? 0 : 1),
+            child: Icon(
+              widget.icon,
+              size: isM3 ? 24 : 16,
+              color: context.stOnSurface(0.38),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.title,
+                  style: isM3
+                      ? Theme.of(context).textTheme.bodyLarge
+                      : TextStyle(
+                          fontSize: 13,
+                          color: context.stOnSurface(0.82),
+                        ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.subtitle,
+                  style: TextStyle(
+                    fontSize: isM3 ? null : 11,
+                    color: context.stMuted(),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          MouseRegion(
+            cursor: _armed && !_canConfirm
+                ? SystemMouseCursors.basic
+                : SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: !_armed
+                  ? _armConfirmation
+                  : (_canConfirm ? _confirm : null),
+              child: AnimatedBuilder(
+                animation: _fillController,
+                builder: (context, _) {
+                  final progress = _fillController.value;
+                  final textColor = Color.lerp(
+                    context.stOnSurface(0.78),
+                    accentForeground,
+                    progress,
+                  )!;
+                  return Container(
+                    width: 112,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: context.stBorder()),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(color: context.stSurface(0.08)),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: progress,
+                            heightFactor: 1,
+                            child: ColoredBox(color: widget.accentColor),
+                          ),
+                        ),
+                        Center(
+                          child: Text(
+                            _armed
+                                ? tr('navigation.confirm')
+                                : tr('navigation.reset'),
+                            maxLines: 1,
+                            overflow: TextOverflow.fade,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: textColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
