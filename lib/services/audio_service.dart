@@ -108,7 +108,7 @@ class AudioService {
         (_) {
           _deviceEnumerationInFlight = false;
         },
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           _deviceEnumerationInFlight = false;
         },
       ),
