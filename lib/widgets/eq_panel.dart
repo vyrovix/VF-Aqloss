@@ -1,12 +1,14 @@
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/util/eq_presets.dart';
 import 'package:aqloss/widgets/q_sheet.dart';
+import 'package:aqloss/widgets/hold_to_reset_action.dart';
 import 'package:aqloss/widgets/q_toast.dart';
 import 'package:aqloss/widgets/shared/input_dialog.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/providers/settings_provider.dart';
+import 'package:aqloss/providers/accent_provider.dart';
 import 'package:aqloss/l10n/l10n.dart';
 
 const _eqFreqLabels = [
@@ -50,6 +52,7 @@ class EqPanel extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final aq = context.aq;
     final onSurface = isM3 ? cs.onSurface : aq.onSurface;
+    final accent = ref.watch(accentColorProvider) ?? cs.primary;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -119,8 +122,15 @@ class EqPanel extends ConsumerWidget {
                 label: tr('eq.save'),
                 onTap: () => _savePreset(context, ref),
               ),
-              _EqAction(label: tr('eq.reset'), onTap: n.resetEq),
             ],
+          ),
+          const SizedBox(height: 8),
+          HoldToResetAction(
+            icon: Icons.equalizer_rounded,
+            title: tr('eq.reset'),
+            subtitle: tr('eq.reset_sub'),
+            accentColor: accent,
+            onReset: n.resetEq,
           ),
         ],
       ),

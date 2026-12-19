@@ -498,5 +498,9 @@
   "about.engine": "Motore audio",
   "about.engine_value": "Rust · Symphonia",
   "about.backends": "Backend di output",
-  "about.backends_value": "CPAL · WASAPI"
+  "about.backends_value": "CPAL · WASAPI",
+  "reset.action": "Reimposta",
+  "reset.hold_hint": "Tieni premuto per 1 secondo per reimpostare",
+  "display.reset_sub": "Ripristina tutte le scorciatoie da tastiera ai valori predefiniti.",
+  "eq.reset_sub": "Ripristina tutte le bande dell'equalizzatore a 0 dB."
 }

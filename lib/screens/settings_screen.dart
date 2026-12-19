@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:aqloss/l10n/l10n.dart';
@@ -12,6 +11,7 @@ import 'package:aqloss/services/audio_service.dart';
 import 'package:aqloss/services/discord_service.dart';
 import 'package:aqloss/services/loved_sync.dart';
 import 'package:aqloss/widgets/q_spinner.dart';
+import 'package:aqloss/widgets/hold_to_reset_action.dart';
 import 'package:aqloss/widgets/eq_panel.dart';
 import 'package:aqloss/widgets/lastfm_auth_row.dart';
 import 'package:aqloss/widgets/listenbrainz_auth_row.dart';
@@ -1469,21 +1469,21 @@ class _NavigationPane extends ConsumerWidget {
         const SizedBox(height: 12),
         _SettingsCard(
           children: [
-            _TimedConfirmAction(
+            HoldToResetAction(
               icon: Icons.history_rounded,
               title: tr('navigation.reset_history'),
               subtitle: tr('navigation.reset_history_sub'),
               accentColor: accent,
-              onConfirm: () =>
+              onReset: () =>
                   ref.read(historyProvider.notifier).clearHistory(),
             ),
             _Div(),
-            _TimedConfirmAction(
+            HoldToResetAction(
               icon: Icons.favorite_border_rounded,
               title: tr('navigation.reset_loved_songs'),
               subtitle: tr('navigation.reset_loved_songs_sub'),
               accentColor: accent,
-              onConfirm: () => ref
+              onReset: () => ref
                   .read(historyProvider.notifier)
                   .clearLovedSongs(tracks: ref.read(libraryProvider).tracks),
             ),
@@ -1873,6 +1873,7 @@ class _ShortcutsPaneState extends ConsumerState<_ShortcutsPane> {
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider);
     final cs = Theme.of(context).colorScheme;
+    final accent = ref.watch(accentColorProvider) ?? cs.primary;
 
     return _Pane(
       page: _SettingsPage.shortcuts,
@@ -1900,6 +1901,7 @@ class _ShortcutsPaneState extends ConsumerState<_ShortcutsPane> {
                   bound: s.binding(entry.value[i]),
                   isDefault: !s.shortcuts.containsKey(entry.value[i]),
                   capturing: _capturing == entry.value[i],
+                  accentColor: accent,
                   onCapture: () => _startCapture(entry.value[i]),
                   onCancel: _cancelCapture,
                   onCaptured: (key) => _onKeyCaptured(entry.value[i], key),
@@ -1915,13 +1917,19 @@ class _ShortcutsPaneState extends ConsumerState<_ShortcutsPane> {
           ),
         ],
         const SizedBox(height: 16),
-        _ActionButton(
-          icon: Icons.refresh_rounded,
-          label: tr('display.reset'),
-          onTap: () {
-            ref.read(settingsProvider.notifier).resetAllShortcuts();
-            _cancelCapture();
-          },
+        _SettingsCard(
+          children: [
+            HoldToResetAction(
+              icon: Icons.refresh_rounded,
+              title: tr('display.reset'),
+              subtitle: tr('display.reset_sub'),
+              accentColor: accent,
+              onReset: () {
+                ref.read(settingsProvider.notifier).resetAllShortcuts();
+                if (_capturing != null) _cancelCapture();
+              },
+            ),
+          ],
         ),
       ],
     );
@@ -1933,6 +1941,7 @@ class _ShortcutBindingRow extends StatelessWidget {
   final String bound;
   final bool isDefault;
   final bool capturing;
+  final Color accentColor;
   final VoidCallback onCapture;
   final VoidCallback onCancel;
   final void Function(String) onCaptured;
@@ -1943,6 +1952,7 @@ class _ShortcutBindingRow extends StatelessWidget {
     required this.bound,
     required this.isDefault,
     required this.capturing,
+    required this.accentColor,
     required this.onCapture,
     required this.onCancel,
     required this.onCaptured,
@@ -2008,16 +2018,9 @@ class _ShortcutBindingRow extends StatelessWidget {
                 ),
                 if (!isDefault) ...[
                   const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: onReset,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: Icon(
-                        Icons.restore_rounded,
-                        size: 13,
-                        color: cs.onSurface.withValues(alpha: 0.28),
-                      ),
-                    ),
+                  HoldToResetButton(
+                    accentColor: accentColor,
+                    onReset: onReset,
                   ),
                 ],
               ],
@@ -2981,199 +2984,6 @@ class _SettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
-      ),
-    );
-  }
-}
-
-/// A two-stage reset control. The first click arms confirmation, fills the
-/// control with the accent colour for one second, then opens a three-second
-/// confirmation window. Expiry or confirmation restores the normal styling.
-class _TimedConfirmAction extends StatefulWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accentColor;
-  final Future<void> Function() onConfirm;
-
-  const _TimedConfirmAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accentColor,
-    required this.onConfirm,
-  });
-
-  @override
-  State<_TimedConfirmAction> createState() => _TimedConfirmActionState();
-}
-
-class _TimedConfirmActionState extends State<_TimedConfirmAction>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _fillController = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 1),
-    reverseDuration: const Duration(milliseconds: 140),
-  );
-
-  Timer? _enableTimer;
-  Timer? _expiryTimer;
-  bool _armed = false;
-  bool _canConfirm = false;
-
-  void _armConfirmation() {
-    setState(() {
-      _armed = true;
-      _canConfirm = false;
-    });
-    _fillController.forward(from: 0);
-
-    _enableTimer = Timer(const Duration(seconds: 1), () {
-      if (!mounted || !_armed) return;
-      setState(() => _canConfirm = true);
-    });
-
-    // The confirmation button is available for three seconds after it
-    // becomes enabled, so the overall armed window is four seconds.
-    _expiryTimer = Timer(const Duration(seconds: 4), _disarmConfirmation);
-  }
-
-  void _disarmConfirmation() {
-    _enableTimer?.cancel();
-    _expiryTimer?.cancel();
-    if (!mounted) return;
-    setState(() {
-      _armed = false;
-      _canConfirm = false;
-    });
-    _fillController.reverse();
-  }
-
-  Future<void> _confirm() async {
-    if (!_armed || !_canConfirm) return;
-    _disarmConfirmation();
-    await widget.onConfirm();
-  }
-
-  @override
-  void dispose() {
-    _enableTimer?.cancel();
-    _expiryTimer?.cancel();
-    _fillController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isM3 = context.isMaterial3Ui;
-    final accentForeground =
-        ThemeData.estimateBrightnessForColor(widget.accentColor) ==
-            Brightness.light
-        ? Colors.black
-        : Colors.white;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: isM3 ? 16 : 14,
-        vertical: isM3 ? 10 : 11,
-      ),
-      child: Row(
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: isM3 ? 0 : 1),
-            child: Icon(
-              widget.icon,
-              size: isM3 ? 24 : 16,
-              color: context.stOnSurface(0.38),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.title,
-                  style: isM3
-                      ? Theme.of(context).textTheme.bodyLarge
-                      : TextStyle(
-                          fontSize: 13,
-                          color: context.stOnSurface(0.82),
-                        ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.subtitle,
-                  style: TextStyle(
-                    fontSize: isM3 ? null : 11,
-                    color: context.stMuted(),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          MouseRegion(
-            cursor: _armed && !_canConfirm
-                ? SystemMouseCursors.basic
-                : SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: !_armed
-                  ? _armConfirmation
-                  : (_canConfirm ? _confirm : null),
-              child: AnimatedBuilder(
-                animation: _fillController,
-                builder: (context, _) {
-                  final progress = _fillController.value;
-                  final textColor = Color.lerp(
-                    context.stOnSurface(0.78),
-                    accentForeground,
-                    progress,
-                  )!;
-                  return Container(
-                    width: 112,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: context.stBorder()),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColoredBox(color: context.stSurface(0.08)),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: progress,
-                            heightFactor: 1,
-                            child: ColoredBox(color: widget.accentColor),
-                          ),
-                        ),
-                        Center(
-                          child: Text(
-                            _armed
-                                ? tr('navigation.confirm')
-                                : tr('navigation.reset'),
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: textColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

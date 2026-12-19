@@ -98,10 +98,35 @@ void main() {
     expect(catalog.tableFor('id').length, catalog.englishKeys.length);
   });
 
-  test('english fallback matches en.json', () {
+  test('English JSON contains every legacy fallback key', () {
     final catalog = L10nCatalog.parse({
       'assets/l10n/en.json': File('assets/l10n/en.json').readAsStringSync(),
     });
-    expect(catalog.tableFor('en'), kEnglishCopy);
+
+    // The JSON catalog is the active English source and also carries newer
+    // keys that are not part of the legacy Dart fallback map.
+    expect(catalog.tableFor('en').keys, containsAll(kEnglishCopy.keys));
+  });
+
+  test('reset controls have localized labels and descriptions', () {
+    final catalog = L10nCatalog.parse({
+      'assets/l10n/en.json': File('assets/l10n/en.json').readAsStringSync(),
+      'assets/l10n/id.json': File('assets/l10n/id.json').readAsStringSync(),
+      'assets/l10n/it.json': File('assets/l10n/it.json').readAsStringSync(),
+    });
+    const keys = [
+      'reset.action',
+      'reset.hold_hint',
+      'display.reset_sub',
+      'eq.reset_sub',
+    ];
+
+    for (final code in ['en', 'id', 'it']) {
+      final table = catalog.tableFor(code);
+      for (final key in keys) {
+        expect(table[key], isNotNull, reason: '$code is missing $key');
+        expect(table[key], isNot(key), reason: '$code exposes the raw $key key');
+      }
+    }
   });
 }

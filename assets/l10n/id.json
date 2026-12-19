@@ -519,5 +519,9 @@
   "about.engine": "Mesin audio",
   "about.engine_value": "Rust · Symphonia",
   "about.backends": "Backend output",
-  "about.backends_value": "CPAL · WASAPI"
+  "about.backends_value": "CPAL · WASAPI",
+  "reset.action": "Atur Ulang",
+  "reset.hold_hint": "Tahan selama 1 detik untuk mengatur ulang",
+  "display.reset_sub": "Kembalikan semua pintasan keyboard ke pengaturan bawaan.",
+  "eq.reset_sub": "Pulihkan semua pita equalizer ke 0 dB."
 }

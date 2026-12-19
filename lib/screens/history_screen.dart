@@ -10,6 +10,7 @@ import 'package:aqloss/providers/accent_provider.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/ui/m3/widgets/m3_page_scaffold.dart';
 import 'package:aqloss/widgets/shared/mini_album_art.dart';
+import 'package:aqloss/widgets/hold_to_reset_action.dart';
 import 'package:aqloss/widgets/shared/track_context_menu.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,6 +100,8 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
+    final resetAccent =
+        ref.watch(accentColorProvider) ?? Theme.of(context).colorScheme.primary;
     final showSkippedSongsInHistory = ref.watch(
       settingsProvider.select(
         (settings) => settings.showSkippedSongsInHistory,
@@ -182,9 +185,13 @@ class _HistoryTab extends ConsumerWidget {
 
         // Clear button
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-          child: _ClearHistoryButton(
-            onConfirm: () => ref.read(historyProvider.notifier).clearHistory(),
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+          child: HoldToResetAction(
+            icon: Icons.history_rounded,
+            title: tr('navigation.reset_history'),
+            subtitle: tr('navigation.reset_history_sub'),
+            accentColor: resetAccent,
+            onReset: () => ref.read(historyProvider.notifier).clearHistory(),
           ),
         ),
       ],
@@ -1011,115 +1018,6 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ClearHistoryButton extends StatefulWidget {
-  final VoidCallback onConfirm;
-  const _ClearHistoryButton({required this.onConfirm});
-
-  @override
-  State<_ClearHistoryButton> createState() => _ClearHistoryButtonState();
-}
-
-class _ClearHistoryButtonState extends State<_ClearHistoryButton> {
-  bool _confirming = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
-      child: _confirming
-          ? Row(
-              children: [
-                Text(
-                  tr('history.clear_title'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: cs.onSurface.withValues(alpha: 0.40),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _SmallBtn(
-                  label: tr('history.clear_yes'),
-                  danger: true,
-                  onTap: () {
-                    widget.onConfirm();
-                    setState(() => _confirming = false);
-                  },
-                ),
-                const SizedBox(width: 6),
-                _SmallBtn(
-                  label: tr('integrations.cancel'),
-                  danger: false,
-                  onTap: () => setState(() => _confirming = false),
-                ),
-              ],
-            )
-          : _SmallBtn(
-              label: tr('history.clear'),
-              danger: false,
-              onTap: () => setState(() => _confirming = true),
-            ),
-    );
-  }
-}
-
-class _SmallBtn extends StatefulWidget {
-  final String label;
-  final bool danger;
-  final VoidCallback onTap;
-  const _SmallBtn({
-    required this.label,
-    required this.danger,
-    required this.onTap,
-  });
-
-  @override
-  State<_SmallBtn> createState() => _SmallBtnState();
-}
-
-class _SmallBtnState extends State<_SmallBtn> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: _hovered
-                ? (widget.danger
-                      ? cs.error.withValues(alpha: 0.10)
-                      : cs.onSurface.withValues(alpha: 0.06))
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: widget.danger
-                  ? cs.error.withValues(alpha: 0.25)
-                  : cs.onSurface.withValues(alpha: 0.10),
-            ),
-          ),
-          child: Text(
-            widget.label,
-            style: TextStyle(
-              fontSize: 11,
-              color: widget.danger
-                  ? cs.error.withValues(alpha: 0.70)
-                  : cs.onSurface.withValues(alpha: 0.48),
-            ),
-          ),
         ),
       ),
     );
