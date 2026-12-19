@@ -68,7 +68,7 @@ void main() {
     await notifier.ensureLoaded();
 
     expect(notifier.state.averagePercentLabel(track.path), isNull);
-    expect(notifier.state.libraryStatsLabel(track), '0x 00:00');
+    expect(notifier.state.libraryStatsLabel(track), '?% · 0x 00:00');
 
     await notifier.recordPlay(
       track,
@@ -77,7 +77,7 @@ void main() {
     );
 
     expect(notifier.state.averagePercentLabel(track.path), isNull);
-    expect(notifier.state.libraryStatsLabel(track), '1x 00:00');
+    expect(notifier.state.libraryStatsLabel(track), '?% · 1x 00:00');
   });
 
   test('legacy entries receive chronological play ordinals', () async {

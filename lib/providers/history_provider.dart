@@ -169,9 +169,8 @@ class HistoryState {
     final duration = track.duration.inSeconds.clamp(0, 1 << 31);
     final minutes = (duration ~/ 60).toString().padLeft(2, '0');
     final seconds = (duration % 60).toString().padLeft(2, '0');
-    final average = averagePercentLabel(track.path);
-    return '${average == null ? '' : '$average · '}'
-        '${playCount(track.path)}x $minutes:$seconds';
+    final average = averagePercentLabel(track.path) ?? '?%';
+    return '$average · ${playCount(track.path)}x $minutes:$seconds';
   }
 
   List<MapEntry<String, int>> topTracks({int limit = 10}) {
