@@ -400,7 +400,7 @@ class _HistoryTile extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${entry.playNumber ?? 0}x',
+                  '#${entry.playNumber ?? 0}',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
