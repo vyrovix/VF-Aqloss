@@ -46,7 +46,7 @@ void main() {
       showTitleBar: false,
       language: 'de',
       artworkCacheMaxMb: 128,
-      artworkCacheMaxImages: 16,
+      artworkCacheMaxImages: 64,
       loaded: true,
     );
     final playlists = [
@@ -87,7 +87,7 @@ void main() {
     expect(restored.showTitleBar, isFalse);
     expect(restored.language, 'de');
     expect(restored.artworkCacheMaxMb, 128);
-    expect(restored.artworkCacheMaxImages, 16);
+    expect(restored.artworkCacheMaxImages, 64);
     expect(payload.settings.containsKey('historySkipAfterSeconds'), isFalse);
     expect(restored.playbackSpeed, 1.25);
     expect(restored.uiFramework, UiFramework.material3);
