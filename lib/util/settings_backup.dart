@@ -235,10 +235,7 @@ SettingsState settingsFromJson(
         artworkCacheImageOptions.contains(artworkCacheMaxImages)
         ? artworkCacheMaxImages!
         : 32,
-    showSkippedSongsInHistory: _boolOr(
-      json['showSkippedSongsInHistory'],
-      true,
-    ),
+    showSkippedSongsInHistory: _boolOr(json['showSkippedSongsInHistory'], true),
     showNumberOfSkips: _boolOr(json['showNumberOfSkips'], true),
     loaded: true,
   );

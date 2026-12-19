@@ -1474,8 +1474,7 @@ class _NavigationPane extends ConsumerWidget {
               title: tr('navigation.reset_history'),
               subtitle: tr('navigation.reset_history_sub'),
               accentColor: accent,
-              onReset: () =>
-                  ref.read(historyProvider.notifier).clearHistory(),
+              onReset: () => ref.read(historyProvider.notifier).clearHistory(),
             ),
             _Div(),
             HoldToResetAction(
@@ -2018,10 +2017,7 @@ class _ShortcutBindingRow extends StatelessWidget {
                 ),
                 if (!isDefault) ...[
                   const SizedBox(width: 6),
-                  HoldToResetButton(
-                    accentColor: accentColor,
-                    onReset: onReset,
-                  ),
+                  HoldToResetButton(accentColor: accentColor, onReset: onReset),
                 ],
               ],
             ),

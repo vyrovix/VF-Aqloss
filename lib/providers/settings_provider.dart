@@ -493,8 +493,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           artworkCacheImageOptions.contains(p.getInt(_kArtworkCacheMaxImages))
           ? p.getInt(_kArtworkCacheMaxImages)!
           : 32,
-      showSkippedSongsInHistory:
-          p.getBool(_kShowSkippedSongsInHistory) ?? true,
+      showSkippedSongsInHistory: p.getBool(_kShowSkippedSongsInHistory) ?? true,
       showNumberOfSkips: p.getBool(_kShowNumberOfSkips) ?? true,
       loaded: true,
     );
@@ -575,10 +574,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       p.setString(_kLanguage, state.language),
       p.setInt(_kArtworkCacheMaxMb, state.artworkCacheMaxMb),
       p.setInt(_kArtworkCacheMaxImages, state.artworkCacheMaxImages),
-      p.setBool(
-        _kShowSkippedSongsInHistory,
-        state.showSkippedSongsInHistory,
-      ),
+      p.setBool(_kShowSkippedSongsInHistory, state.showSkippedSongsInHistory),
       p.setBool(_kShowNumberOfSkips, state.showNumberOfSkips),
     ]);
   }

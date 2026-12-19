@@ -103,9 +103,7 @@ class _HistoryTab extends ConsumerWidget {
     final resetAccent =
         ref.watch(accentColorProvider) ?? Theme.of(context).colorScheme.primary;
     final showSkippedSongsInHistory = ref.watch(
-      settingsProvider.select(
-        (settings) => settings.showSkippedSongsInHistory,
-      ),
+      settingsProvider.select((settings) => settings.showSkippedSongsInHistory),
     );
 
     if (!history.loaded) {

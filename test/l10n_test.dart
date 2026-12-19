@@ -125,7 +125,11 @@ void main() {
       final table = catalog.tableFor(code);
       for (final key in keys) {
         expect(table[key], isNotNull, reason: '$code is missing $key');
-        expect(table[key], isNot(key), reason: '$code exposes the raw $key key');
+        expect(
+          table[key],
+          isNot(key),
+          reason: '$code exposes the raw $key key',
+        );
       }
     }
   });

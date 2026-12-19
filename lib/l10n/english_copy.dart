@@ -362,14 +362,12 @@ const kEnglishCopy = <String, String>{
   'history.skips': '{count} Skips',
   'navigation.history': 'History',
   'navigation.show_skipped': 'Show skipped songs in History',
-  'navigation.show_skipped_sub':
-      'Show or hide skipped tracks in the History list. This does not change skip tracking.',
+  'navigation.show_skipped_sub': 'Show or hide skipped tracks in the History list. This does not change skip tracking.',
   'navigation.show_number_of_skips': 'Show number of skips',
   'navigation.show_number_of_skips_sub':
       'Display each song’s total skip count in the History and Loved lists.',
   'navigation.reset_history': 'Reset History',
-  'navigation.reset_history_sub':
-      'Remove all history, play counts, and listening percentages. Loved songs are kept.',
+  'navigation.reset_history_sub': 'Remove all history, play counts, and listening percentages. Loved songs are kept.',
   'navigation.reset_loved_songs': 'Reset Loved Songs',
   'navigation.reset_loved_songs_sub':
       'Set every song to unloved without changing playback history.',
