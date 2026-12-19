@@ -39,7 +39,6 @@ enum _SettingsPage {
   playback,
   dsp,
   display,
-  navigation,
   shortcuts,
   integrations,
   plugins,
@@ -54,7 +53,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.playback => tr('settings.playback'),
     _SettingsPage.dsp => tr('settings.dsp'),
     _SettingsPage.display => tr('settings.display'),
-    _SettingsPage.navigation => tr('settings.navigation'),
     _SettingsPage.integrations => tr('settings.integrations'),
     _SettingsPage.shortcuts => tr('settings.shortcuts'),
     _SettingsPage.plugins => tr('settings.plugins'),
@@ -68,7 +66,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.playback => tr('settings.playback_sub'),
     _SettingsPage.dsp => tr('settings.dsp_sub'),
     _SettingsPage.display => tr('settings.display_sub'),
-    _SettingsPage.navigation => tr('settings.navigation_sub'),
     _SettingsPage.integrations => tr('settings.integrations_sub'),
     _SettingsPage.shortcuts => tr('settings.shortcuts_sub'),
     _SettingsPage.plugins => tr('settings.plugins_sub'),
@@ -82,7 +79,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.playback => Icons.play_circle_outline_rounded,
     _SettingsPage.dsp => Icons.equalizer_rounded,
     _SettingsPage.display => Icons.palette_outlined,
-    _SettingsPage.navigation => Icons.navigation_outlined,
     _SettingsPage.integrations => Icons.extension_outlined,
     _SettingsPage.shortcuts => Icons.keyboard_outlined,
     _SettingsPage.plugins => Icons.widgets_outlined,
@@ -95,7 +91,6 @@ extension _SettingsPageX on _SettingsPage {
     _SettingsPage.audioOutput => tr('sidebar.library_label'),
     _SettingsPage.playback || _SettingsPage.dsp => tr('sidebar.playback_label'),
     _SettingsPage.display ||
-    _SettingsPage.navigation ||
     _SettingsPage.integrations => tr('sidebar.appearance_label'),
     _SettingsPage.shortcuts ||
     _SettingsPage.plugins ||
@@ -502,7 +497,6 @@ class _SettingsContent extends StatelessWidget {
       _SettingsPage.playback => const _PlaybackPane(),
       _SettingsPage.dsp => const _DspPane(),
       _SettingsPage.display => const _DisplayPane(),
-      _SettingsPage.navigation => const _NavigationPane(),
       _SettingsPage.integrations => const _IntegrationsPane(),
       _SettingsPage.shortcuts => const _ShortcutsPane(),
       _SettingsPage.plugins => const PluginsPane(),
@@ -1570,52 +1564,6 @@ class _DisplayPane extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         const _AccentColorCard(),
-      ],
-    );
-  }
-}
-
-class _NavigationPane extends ConsumerWidget {
-  const _NavigationPane();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return _Pane(
-      page: _SettingsPage.navigation,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text(
-            tr('navigation.history'),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: colorScheme.onSurface.withValues(alpha: 0.42),
-            ),
-          ),
-        ),
-        _SettingsCard(
-          children: [
-            _SliderRow(
-              icon: Icons.skip_next_rounded,
-              title: 'navigation.skip_threshold',
-              subtitle: 'navigation.skip_threshold_sub',
-              value: settings.historySkipAfterSeconds.toDouble(),
-              min: 0,
-              max: 10,
-              divisions: 10,
-              label: (value) =>
-                  value.round() == 0 ? 'navigation.off' : '${value.round()}s',
-              onChanged: (value) =>
-                  notifier.setHistorySkipAfterSeconds(value.round()),
-            ),
-          ],
-        ),
       ],
     );
   }

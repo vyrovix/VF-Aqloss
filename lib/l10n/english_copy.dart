@@ -240,8 +240,6 @@ const kEnglishCopy = <String, String>{
   'settings.dsp_sub': 'Equalizer, soft-clip, stereo width and depth',
   'settings.display': 'Display',
   'settings.display_sub': 'Theme, language, spectrum analyser, album art',
-  'settings.navigation': 'Navigation',
-  'settings.navigation_sub': 'Navigation and History behaviour',
   'settings.integrations': 'Integrations',
   'settings.integrations_sub':
       'Manage external services, rich presence, and plugins',
@@ -357,10 +355,9 @@ const kEnglishCopy = <String, String>{
   'display.accent_sub':
       'Tints interactive elements. Auto picks from album art.',
   'display.reset': 'Reset all to defaults',
-  'navigation.history': 'HISTORY',
-  'navigation.skip_threshold': 'Skip threshold',
-  'navigation.skip_threshold_sub': 'Tracks listened to for less than this time are not added to History or play counts. Turn it off to count every playback.',
-  'navigation.off': 'Off',
+  'history.skipped': 'Skipped',
+  'history.one_skip': '1 Skip',
+  'history.skips': '{count} Skips',
   'shortcuts.app': 'APP',
   'shortcuts.press': 'Press a key…',
   'plugins.count': '{count} plugins installed',

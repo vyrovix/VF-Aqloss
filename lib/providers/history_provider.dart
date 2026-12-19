@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/plugins/plugin_api.dart';
@@ -11,12 +12,31 @@ const _kHistoryKey = 'aqloss_play_history';
 const _kLovedKey = 'aqloss_loved_tracks';
 const _kMaxHistory = 500;
 
+/// Calculates the minimum listened duration required for a playback to count
+/// as a play. This follows the duration-relative threshold:
+///
+///   p = sqrt(0.5 / L)
+///   s = L * p
+///
+/// where [lengthSecs] is the track length in seconds and the returned value
+/// [s] is also in seconds. Unknown or invalid durations have no duration-based
+/// threshold. The clamp keeps sub-half-second tracks playable in full.
+double historySkipDurationSecs(double lengthSecs) {
+  if (!lengthSecs.isFinite || lengthSecs <= 0) return 0;
+
+  final percentToSkip = math.sqrt(0.5 / lengthSecs);
+  final skipDuration = lengthSecs * percentToSkip;
+  if (!skipDuration.isFinite) return lengthSecs;
+  return skipDuration.clamp(0.0, lengthSecs).toDouble();
+}
+
 class HistoryEntry {
   final Track track;
   final DateTime playedAt;
   final int? playNumber;
   final double? listenedSeconds;
   final double? percentPlayed;
+  final bool skipped;
 
   const HistoryEntry({
     required this.track,
@@ -24,18 +44,22 @@ class HistoryEntry {
     this.playNumber,
     this.listenedSeconds,
     this.percentPlayed,
+    this.skipped = false,
   });
 
   HistoryEntry copyWith({
     int? playNumber,
     double? listenedSeconds,
     double? percentPlayed,
+    bool? skipped,
+    bool clearPlayNumber = false,
   }) => HistoryEntry(
     track: track,
     playedAt: playedAt,
-    playNumber: playNumber ?? this.playNumber,
+    playNumber: clearPlayNumber ? null : (playNumber ?? this.playNumber),
     listenedSeconds: listenedSeconds ?? this.listenedSeconds,
     percentPlayed: percentPlayed ?? this.percentPlayed,
+    skipped: skipped ?? this.skipped,
   );
 
   Map<String, dynamic> toJson() => {
@@ -44,12 +68,14 @@ class HistoryEntry {
     'playNumber': playNumber,
     'listenedSeconds': listenedSeconds,
     'percentPlayed': percentPlayed,
+    'skipped': skipped,
   };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) {
     final playNumber = json['playNumber'];
     final listenedSeconds = json['listenedSeconds'];
     final percentPlayed = json['percentPlayed'];
+    final skipped = json['skipped'];
     return HistoryEntry(
       track: Track.fromJson(json['track'] as Map<String, dynamic>),
       playedAt: DateTime.parse(json['playedAt'] as String),
@@ -62,6 +88,7 @@ class HistoryEntry {
       percentPlayed: percentPlayed is num
           ? percentPlayed.toDouble().clamp(0.0, 100.0).toDouble()
           : null,
+      skipped: skipped == true,
     );
   }
 }
@@ -98,13 +125,20 @@ class HistoryState {
 
   List<String> get lovedPathList => List.unmodifiable(lovedPaths.toList());
 
-  int playCount(String path) =>
-      entries.where((e) => e.track.path == path).length;
+  int playCount(String path) => entries
+      .where((e) => e.track.path == path && !e.skipped)
+      .length;
+
+  int skippedCount(String path) => entries
+      .where((e) => e.track.path == path && e.skipped)
+      .length;
 
   int latestPlayNumber(String path) {
     var latest = 0;
     for (final entry in entries) {
-      if (entry.track.path == path && (entry.playNumber ?? 0) > latest) {
+      if (entry.track.path == path &&
+          !entry.skipped &&
+          (entry.playNumber ?? 0) > latest) {
         latest = entry.playNumber!;
       }
     }
@@ -115,7 +149,11 @@ class HistoryState {
     var total = 0.0;
     var count = 0;
     for (final entry in entries) {
-      if (entry.track.path != path || entry.percentPlayed == null) continue;
+      if (entry.track.path != path ||
+          entry.skipped ||
+          entry.percentPlayed == null) {
+        continue;
+      }
       total += entry.percentPlayed!;
       count++;
     }
@@ -139,6 +177,7 @@ class HistoryState {
   List<MapEntry<String, int>> topTracks({int limit = 10}) {
     final counts = <String, int>{};
     for (final e in entries) {
+      if (e.skipped) continue;
       counts[e.track.path] = (counts[e.track.path] ?? 0) + 1;
     }
     final sorted = counts.entries.toList()
@@ -146,7 +185,11 @@ class HistoryState {
     return sorted.take(limit).toList();
   }
 
-  int get uniqueTracksPlayed => entries.map((e) => e.track.path).toSet().length;
+  int get uniqueTracksPlayed => entries
+      .where((entry) => !entry.skipped)
+      .map((entry) => entry.track.path)
+      .toSet()
+      .length;
 
   Duration get totalListeningTime {
     final totalSeconds = entries.fold<double>(
@@ -199,6 +242,13 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     var migratedOrdinals = false;
     for (var i = entries.length - 1; i >= 0; i--) {
       final entry = entries[i];
+      if (entry.skipped) {
+        if (entry.playNumber != null) {
+          entries[i] = entry.copyWith(clearPlayNumber: true);
+          migratedOrdinals = true;
+        }
+        continue;
+      }
       final previous = latestByPath[entry.track.path] ?? 0;
       final number = entry.playNumber ?? previous + 1;
       if (entry.playNumber == null) {
@@ -253,24 +303,24 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     Track track, {
     required double listenedSeconds,
     required DateTime playedAt,
-    int skipAfterSeconds = 0,
   }) async {
     await ensureLoaded();
     final listened = listenedSeconds.isFinite
         ? listenedSeconds.clamp(0.0, double.infinity).toDouble()
         : 0.0;
-    if (skipAfterSeconds > 0 && listened < skipAfterSeconds) return false;
-
     final duration = track.durationSecs;
-    final percentPlayed = duration > 0
+    final skipDuration = historySkipDurationSecs(duration);
+    final skipped = listened <= 0 || listened < skipDuration;
+    final percentPlayed = duration.isFinite && duration > 0
         ? (listened / duration * 100).clamp(0.0, 100.0).toDouble()
         : null;
     final entry = HistoryEntry(
       track: track,
       playedAt: playedAt,
-      playNumber: state.latestPlayNumber(track.path) + 1,
+      playNumber: skipped ? null : state.latestPlayNumber(track.path) + 1,
       listenedSeconds: listened,
       percentPlayed: percentPlayed,
+      skipped: skipped,
     );
 
     final updated = [entry, ...state.entries];
@@ -279,7 +329,9 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     }
     state = state.copyWith(entries: updated);
     await _saveHistory();
-    return true;
+    // The event is always recorded. The return value indicates whether it
+    // counted as a play, preserving the old method's threshold result.
+    return !skipped;
   }
 
   Future<void> clearHistory() async {

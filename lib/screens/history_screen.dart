@@ -6,7 +6,6 @@ import 'package:aqloss/providers/history_provider.dart';
 import 'package:aqloss/providers/library_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/accent_provider.dart';
-import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:aqloss/ui/m3/widgets/m3_page_scaffold.dart';
 import 'package:aqloss/widgets/shared/mini_album_art.dart';
@@ -99,9 +98,6 @@ class _HistoryTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
     final player = ref.watch(playerProvider);
-    final skipAfterSeconds = ref
-        .watch(settingsProvider)
-        .historySkipAfterSeconds;
 
     if (!history.loaded) {
       return const Center(
@@ -117,8 +113,9 @@ class _HistoryTab extends ConsumerWidget {
     final currentEntry =
         player.trackingListening &&
             currentTrack != null &&
-            (skipAfterSeconds == 0 ||
-                player.listenedSeconds >= skipAfterSeconds)
+            player.listenedSeconds > 0 &&
+            player.listenedSeconds >=
+                historySkipDurationSecs(currentTrack.durationSecs)
         ? HistoryEntry(
             track: currentTrack,
             playedAt: player.listeningStartedAt ?? DateTime.now(),
@@ -311,6 +308,7 @@ class _HistoryTile extends ConsumerWidget {
     final accent = ref.watch(accentColorProvider) ?? cs.primary;
     final track = entry.track;
     final average = history.averagePercentPlayed(track.path);
+    final skippedCount = history.skippedCount(track.path);
     final percentageLabels = [
       if (entry.percentPlayed != null)
         trFill('history.played_percent', {
@@ -318,6 +316,9 @@ class _HistoryTile extends ConsumerWidget {
         }),
       if (average != null)
         trFill('history.avg_percent', {'percent': average.round().toString()}),
+      if (skippedCount == 1) tr('history.one_skip'),
+      if (skippedCount > 1)
+        trFill('history.skips', {'count': skippedCount.toString()}),
     ];
 
     return _HoverableTile(
@@ -400,7 +401,9 @@ class _HistoryTile extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '#${entry.playNumber ?? 0}',
+                  entry.skipped
+                      ? tr('history.skipped')
+                      : '#${entry.playNumber ?? 0}',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
@@ -686,10 +689,14 @@ class _GhostSection extends ConsumerWidget {
 
 String _trackStatsLabel(HistoryState history, String path) {
   final average = history.averagePercentPlayed(path);
+  final skippedCount = history.skippedCount(path);
   return [
     '${history.playCount(path)}x',
     if (average != null)
       trFill('history.avg_percent', {'percent': average.round().toString()}),
+    if (skippedCount == 1) tr('history.one_skip'),
+    if (skippedCount > 1)
+      trFill('history.skips', {'count': skippedCount.toString()}),
   ].join(' · ');
 }
 

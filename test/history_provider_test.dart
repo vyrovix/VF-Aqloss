@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/providers/history_provider.dart';
@@ -39,7 +40,6 @@ void main() {
             14,
             12,
           ).add(Duration(seconds: seconds.toInt())),
-          skipAfterSeconds: 0,
         );
       }
 
@@ -62,25 +62,22 @@ void main() {
     },
   );
 
-  test('songs without listening percentages omit the percent label', () async {
-    final track = _track(duration: 100);
+  test('plays with unknown duration omit the percent label', () async {
+    final track = _track(duration: 0);
     final notifier = HistoryNotifier();
     await notifier.ensureLoaded();
 
     expect(notifier.state.averagePercentLabel(track.path), isNull);
-    expect(notifier.state.libraryStatsLabel(track), '0x 01:40');
+    expect(notifier.state.libraryStatsLabel(track), '0x 00:00');
 
     await notifier.recordPlay(
       track,
-      listenedSeconds: 0,
+      listenedSeconds: 1,
       playedAt: DateTime.now(),
-      skipAfterSeconds: 0,
     );
 
-    // A real play with a zero listen duration is valid when skip filtering is
-    // disabled, but it still has a recorded percentage of 0%.
-    expect(notifier.state.averagePercentLabel(track.path), '0%');
-    expect(notifier.state.libraryStatsLabel(track), '0% · 1x 01:40');
+    expect(notifier.state.averagePercentLabel(track.path), isNull);
+    expect(notifier.state.libraryStatsLabel(track), '1x 00:00');
   });
 
   test('legacy entries receive chronological play ordinals', () async {
@@ -126,9 +123,9 @@ void main() {
   });
 
   test(
-    'skipped plays are omitted, while zero disables the threshold',
+    'duration-relative threshold records skips without counting plays',
     () async {
-      final track = _track();
+      final track = _track(duration: 100);
       final now = DateTime.now();
       final notifier = HistoryNotifier();
       await notifier.ensureLoaded();
@@ -137,23 +134,150 @@ void main() {
         track,
         listenedSeconds: 4.99,
         playedAt: now,
-        skipAfterSeconds: 5,
       );
       expect(skipped, isFalse);
-      expect(notifier.state.entries, isEmpty);
-      expect(notifier.state.today, isEmpty);
-      expect(notifier.state.thisWeek, isEmpty);
+      expect(notifier.state.entries, hasLength(1));
+      expect(notifier.state.today, hasLength(1));
+      expect(notifier.state.thisWeek, hasLength(1));
+      expect(notifier.state.entries.single.skipped, isTrue);
+      expect(notifier.state.entries.single.playNumber, isNull);
+      expect(
+        notifier.state.entries.single.percentPlayed,
+        closeTo(4.99, 1e-9),
+      );
+      expect(notifier.state.playCount(track.path), 0);
+      expect(notifier.state.skippedCount(track.path), 1);
+      expect(notifier.state.averagePercentPlayed(track.path), isNull);
+      expect(notifier.state.latestPlayNumber(track.path), 0);
 
       final counted = await notifier.recordPlay(
         track,
-        listenedSeconds: 1,
+        listenedSeconds: 80,
         playedAt: now.add(const Duration(seconds: 1)),
-        skipAfterSeconds: 0,
       );
       expect(counted, isTrue);
+      expect(notifier.state.entries, hasLength(2));
+      expect(notifier.state.entries.first.skipped, isFalse);
       expect(notifier.state.playCount(track.path), 1);
-      expect(notifier.state.entries.single.percentPlayed, 1);
-      expect(notifier.state.entries.single.playNumber, 1);
+      expect(notifier.state.skippedCount(track.path), 1);
+      expect(notifier.state.entries.first.percentPlayed, 80);
+      expect(notifier.state.entries.first.playNumber, 1);
+      expect(notifier.state.averagePercentPlayed(track.path), 80);
+      expect(notifier.state.libraryStatsLabel(track), '80% · 1x 01:40');
+      expect(notifier.state.topTracks().single.value, 1);
+      expect(notifier.state.uniqueTracksPlayed, 1);
+
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 4,
+        playedAt: now.add(const Duration(seconds: 2)),
+      );
+      expect(notifier.state.playCount(track.path), 1);
+      expect(notifier.state.skippedCount(track.path), 2);
+      expect(notifier.state.latestPlayNumber(track.path), 1);
+
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 90,
+        playedAt: now.add(const Duration(seconds: 3)),
+      );
+      expect(notifier.state.playCount(track.path), 2);
+      expect(notifier.state.skippedCount(track.path), 2);
+      expect(notifier.state.entries.first.playNumber, 2);
+      expect(notifier.state.averagePercentPlayed(track.path), 85);
+
+      final restarted = HistoryNotifier();
+      await restarted.ensureLoaded();
+      expect(restarted.state.playCount(track.path), 2);
+      expect(restarted.state.skippedCount(track.path), 2);
+      expect(
+        restarted.state.entries.where((entry) => entry.skipped).length,
+        2,
+      );
+      expect(
+        restarted.state.entries
+            .where((entry) => entry.skipped)
+            .every((entry) => entry.playNumber == null),
+        isTrue,
+      );
+    },
+  );
+
+  test('short tracks use the duration-relative skip threshold', () async {
+    final track = _track(duration: 2);
+    final notifier = HistoryNotifier();
+    await notifier.ensureLoaded();
+
+    expect(historySkipDurationSecs(2), closeTo(1, 1e-12));
+    expect(
+      await notifier.recordPlay(
+        track,
+        listenedSeconds: 2,
+        playedAt: DateTime.now(),
+      ),
+      isTrue,
+    );
+    expect(notifier.state.playCount(track.path), 1);
+    expect(notifier.state.skippedCount(track.path), 0);
+
+    // The raw formula is longer than a track shorter than 0.5 seconds.
+    // Clamping it to the full track length still lets a complete listen count.
+    final tinyTrack = _track(path: '/music/tiny.flac', duration: 0.1);
+    expect(historySkipDurationSecs(tinyTrack.durationSecs), 0.1);
+    expect(
+      await notifier.recordPlay(
+        tinyTrack,
+        listenedSeconds: 0.1,
+        playedAt: DateTime.now(),
+      ),
+      isTrue,
+    );
+    expect(notifier.state.playCount(tinyTrack.path), 1);
+    expect(notifier.state.skippedCount(tinyTrack.path), 0);
+  });
+
+  test('skip threshold follows p = sqrt(0.5 / L), s = L * p', () {
+    expect(historySkipDurationSecs(100), closeTo(math.sqrt(50), 1e-12));
+    expect(historySkipDurationSecs(2), closeTo(1, 1e-12));
+    expect(historySkipDurationSecs(0.1), closeTo(0.1, 1e-12));
+    expect(historySkipDurationSecs(0), 0);
+    expect(historySkipDurationSecs(double.nan), 0);
+    expect(historySkipDurationSecs(double.infinity), 0);
+  });
+
+  test(
+    'skipped history entries do not consume play ordinals on reload',
+    () async {
+      final track = _track();
+      final playedAt = DateTime.utc(2026, 12, 14, 12);
+      AqlossPreferences.setMockInitialValues({
+        'aqloss_play_history': [
+          jsonEncode({
+            'track': track.toJson(),
+            'playedAt': playedAt.add(const Duration(days: 2)).toIso8601String(),
+            'skipped': true,
+            'playNumber': 2,
+          }),
+          jsonEncode({
+            'track': track.toJson(),
+            'playedAt': playedAt.add(const Duration(days: 1)).toIso8601String(),
+          }),
+        ],
+      });
+
+      final notifier = HistoryNotifier();
+      await notifier.ensureLoaded();
+
+      expect(notifier.state.entries.map((entry) => entry.skipped).toList(), [
+        true,
+        false,
+      ]);
+      expect(notifier.state.entries.map((entry) => entry.playNumber).toList(), [
+        null,
+        1,
+      ]);
+      expect(notifier.state.playCount(track.path), 1);
+      expect(notifier.state.skippedCount(track.path), 1);
     },
   );
 }

@@ -1026,9 +1026,6 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     if (track == null || startedAt == null) return;
 
     final listenedSeconds = _listenedSeconds;
-    final skipAfterSeconds =
-        _readSettings?.call().historySkipAfterSeconds ??
-        defaultHistorySkipAfterSeconds;
     _listeningTrack = null;
     _listeningStartedAt = null;
     _listenedSeconds = 0;
@@ -1045,7 +1042,6 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
       track,
       listenedSeconds: listenedSeconds,
       playedAt: startedAt,
-      skipAfterSeconds: skipAfterSeconds,
     );
   }
 
