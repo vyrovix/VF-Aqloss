@@ -88,10 +88,7 @@ void main() {
     expect(restored.language, 'de');
     expect(restored.artworkCacheMaxMb, 128);
     expect(restored.artworkCacheMaxImages, 16);
-    expect(
-      payload.settings.containsKey('historySkipAfterSeconds'),
-      isFalse,
-    );
+    expect(payload.settings.containsKey('historySkipAfterSeconds'), isFalse);
     expect(restored.playbackSpeed, 1.25);
     expect(restored.uiFramework, UiFramework.material3);
   });

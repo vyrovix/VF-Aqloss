@@ -125,13 +125,11 @@ class HistoryState {
 
   List<String> get lovedPathList => List.unmodifiable(lovedPaths.toList());
 
-  int playCount(String path) => entries
-      .where((e) => e.track.path == path && !e.skipped)
-      .length;
+  int playCount(String path) =>
+      entries.where((e) => e.track.path == path && !e.skipped).length;
 
-  int skippedCount(String path) => entries
-      .where((e) => e.track.path == path && e.skipped)
-      .length;
+  int skippedCount(String path) =>
+      entries.where((e) => e.track.path == path && e.skipped).length;
 
   int latestPlayNumber(String path) {
     var latest = 0;

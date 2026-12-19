@@ -141,10 +141,7 @@ void main() {
       expect(notifier.state.thisWeek, hasLength(1));
       expect(notifier.state.entries.single.skipped, isTrue);
       expect(notifier.state.entries.single.playNumber, isNull);
-      expect(
-        notifier.state.entries.single.percentPlayed,
-        closeTo(4.99, 1e-9),
-      );
+      expect(notifier.state.entries.single.percentPlayed, closeTo(4.99, 1e-9));
       expect(notifier.state.playCount(track.path), 0);
       expect(notifier.state.skippedCount(track.path), 1);
       expect(notifier.state.averagePercentPlayed(track.path), isNull);
@@ -190,10 +187,7 @@ void main() {
       await restarted.ensureLoaded();
       expect(restarted.state.playCount(track.path), 2);
       expect(restarted.state.skippedCount(track.path), 2);
-      expect(
-        restarted.state.entries.where((entry) => entry.skipped).length,
-        2,
-      );
+      expect(restarted.state.entries.where((entry) => entry.skipped).length, 2);
       expect(
         restarted.state.entries
             .where((entry) => entry.skipped)
