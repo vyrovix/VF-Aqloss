@@ -20,6 +20,11 @@ Track _t(String path) => Track(
 );
 
 void main() {
+  test('new settings default to work-area fullscreen', () {
+    expect(const SettingsState().fullscreenMode, FullscreenMode.workArea);
+    expect(settingsFromJson({}).fullscreenMode, FullscreenMode.workArea);
+  });
+
   test('backup roundtrip keeps settings, playlists, and folders', () {
     final settings = SettingsState(
       outputMode: AudioOutputMode.exclusive,
@@ -153,7 +158,7 @@ void main() {
     expect(restored.eqUserPresets.single.gains.first, 3);
     expect(restored.shortcuts, isEmpty);
     expect(restored.showTitleBar, isTrue);
-    expect(restored.fullscreenMode, FullscreenMode.entireDisplay);
+    expect(restored.fullscreenMode, FullscreenMode.workArea);
     expect(restored.spectrumStyle, 3);
     expect(restored.accentColor, isNull);
     expect(restored.artworkCacheMaxMb, 64);

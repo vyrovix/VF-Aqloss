@@ -1557,30 +1557,6 @@ class _DisplayPane extends ConsumerWidget {
               value: s.reduceMotion,
               onChanged: (_) => n.toggleReduceMotion(),
             ),
-            if (Platform.isLinux) ...[
-              _Div(),
-              _ToggleRow(
-                icon: Icons.web_asset_outlined,
-                title: tr('display.title_bar'),
-                subtitle: tr('display.title_bar_sub'),
-                value: s.showTitleBar,
-                onChanged: (_) => n.toggleShowTitleBar(),
-              ),
-              _Div(),
-              _PickerRow(
-                icon: Icons.fullscreen_rounded,
-                title: tr('display.fullscreen_mode'),
-                subtitle: tr('display.fullscreen_mode_sub'),
-                options: [
-                  tr('display.fullscreen_entire_display'),
-                  tr('display.fullscreen_work_area'),
-                ],
-                selected: s.fullscreenMode.index,
-                onChanged: (i) => n.setFullscreenMode(
-                  FullscreenMode.values[i],
-                ),
-              ),
-            ],
             _Div(),
             _ToggleRow(
               icon: Icons.image_outlined,
@@ -1631,6 +1607,38 @@ class _DisplayPane extends ConsumerWidget {
             ],
           ],
         ),
+        if (Platform.isLinux) ...[
+          const SizedBox(height: 12),
+          _SettingsCard(
+            children: [
+              _ToggleRow(
+                icon: Icons.web_asset_outlined,
+                title: tr('display.title_bar'),
+                subtitle: tr('display.title_bar_sub'),
+                value: s.showTitleBar,
+                onChanged: (_) => n.toggleShowTitleBar(),
+              ),
+              _Div(),
+              _PickerRow(
+                icon: Icons.fullscreen_rounded,
+                title: tr('display.fullscreen_mode'),
+                subtitle: tr('display.fullscreen_mode_sub'),
+                options: [
+                  tr('display.fullscreen_work_area'),
+                  tr('display.fullscreen_entire_display'),
+                ],
+                // Keep enum/persistence indexes stable for existing installs,
+                // while presenting Work Area before Fullscreen in the UI.
+                selected: s.fullscreenMode == FullscreenMode.workArea ? 0 : 1,
+                onChanged: (i) => n.setFullscreenMode(
+                  i == 0
+                      ? FullscreenMode.workArea
+                      : FullscreenMode.entireDisplay,
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         _SettingsCard(
           children: [

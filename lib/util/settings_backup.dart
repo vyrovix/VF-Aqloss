@@ -230,7 +230,7 @@ SettingsState settingsFromJson(
     showTitleBar: _boolOr(json['showTitleBar'], true),
     fullscreenMode:
         enumByName(FullscreenMode.values, json['fullscreenMode']) ??
-        FullscreenMode.entireDisplay,
+        FullscreenMode.workArea,
     language: _stringOrNull(json['language']) ?? '',
     artworkCacheMaxMb: artworkCacheMbOptions.contains(artworkCacheMaxMb)
         ? artworkCacheMaxMb!

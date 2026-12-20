@@ -96,6 +96,8 @@ enum CrossfadeMode { off, short, medium, long }
 enum StopAfterMode { off, track, album }
 
 /// Controls whether app fullscreen covers desktop panels or respects them.
+/// The enum order is persisted in preferences; keep it stable when changing
+/// the order presented to users in the settings UI.
 enum FullscreenMode { entireDisplay, workArea }
 
 const _kOutputMode = 'aqloss_output_mode';
@@ -250,7 +252,7 @@ class SettingsState {
     this.closeToTray = true,
     this.reduceMotion = false,
     this.showTitleBar = true,
-    this.fullscreenMode = FullscreenMode.entireDisplay,
+    this.fullscreenMode = FullscreenMode.workArea,
     this.language = '',
     this.artworkCacheMaxMb = 64,
     this.artworkCacheMaxImages = 32,
@@ -493,7 +495,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       reduceMotion: p.getBool(_kReduceMotion) ?? false,
       showTitleBar: p.getBool(_kShowTitleBar) ?? true,
       fullscreenMode: FullscreenMode.values[
-        (p.getInt(_kFullscreenMode) ?? FullscreenMode.entireDisplay.index)
+        (p.getInt(_kFullscreenMode) ?? FullscreenMode.workArea.index)
             .clamp(0, FullscreenMode.values.length - 1)
       ],
       language: p.getString(_kLanguage) ?? '',

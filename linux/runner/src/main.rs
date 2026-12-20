@@ -1147,7 +1147,7 @@ fn create_window(
         pending_open_files: Vec::new(),
         close_allowed: false,
         fullscreen_requested: false,
-        fullscreen_mode: FullscreenMode::EntireDisplay,
+        fullscreen_mode: FullscreenMode::WorkArea,
         fullscreen_restore_maximized: false,
         fullscreen_transition_pending: false,
         last_press: (0, 0, 0),

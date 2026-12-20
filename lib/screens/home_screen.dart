@@ -110,6 +110,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Global key handler
   bool _globalKeyHandler(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
+
+    // F11 is a reserved, application-wide fullscreen shortcut. Handle it
+    // before focus checks so it also works while a text field or search has
+    // keyboard focus, and keep it independent of user-configurable shortcuts.
+    if (_isDesktop &&
+        event.logicalKey == LogicalKeyboardKey.f11 &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        !HardwareKeyboard.instance.isMetaPressed &&
+        !HardwareKeyboard.instance.isShiftPressed &&
+        !HardwareKeyboard.instance.isAltPressed) {
+      LinuxWindowService.toggleFullscreen();
+      return true;
+    }
+
     if (SearchFocusTracker.instance.hasFocus) return false;
 
     final settings = ref.read(settingsProvider);
