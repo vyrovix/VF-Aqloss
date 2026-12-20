@@ -44,6 +44,7 @@ void main() {
       closeToTray: false,
       reduceMotion: true,
       showTitleBar: false,
+      fullscreenMode: FullscreenMode.workArea,
       language: 'de',
       artworkCacheMaxMb: 128,
       artworkCacheMaxImages: 64,
@@ -87,6 +88,7 @@ void main() {
     expect(restored.closeToTray, isFalse);
     expect(restored.reduceMotion, isTrue);
     expect(restored.showTitleBar, isFalse);
+    expect(restored.fullscreenMode, FullscreenMode.workArea);
     expect(restored.language, 'de');
     expect(restored.artworkCacheMaxMb, 128);
     expect(restored.artworkCacheMaxImages, 64);
@@ -151,6 +153,7 @@ void main() {
     expect(restored.eqUserPresets.single.gains.first, 3);
     expect(restored.shortcuts, isEmpty);
     expect(restored.showTitleBar, isTrue);
+    expect(restored.fullscreenMode, FullscreenMode.entireDisplay);
     expect(restored.spectrumStyle, 3);
     expect(restored.accentColor, isNull);
     expect(restored.artworkCacheMaxMb, 64);

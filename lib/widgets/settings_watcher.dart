@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:aqloss/app_version.dart';
 import 'package:aqloss/providers/accent_provider.dart';
@@ -7,6 +8,7 @@ import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/services/audio_service.dart';
 import 'package:aqloss/services/folder_picker.dart';
+import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/services/lastfm_service.dart';
 import 'package:aqloss/services/loved_sync.dart';
 import 'package:aqloss/services/notifier/media_control_service.dart';
@@ -188,6 +190,10 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
     final prev = _prev;
     _prev = s;
     _configureLoved(s);
+
+    if (Platform.isLinux && prev?.fullscreenMode != s.fullscreenMode) {
+      await LinuxWindowService.setFullscreenMode(s.fullscreenMode.name);
+    }
 
     if (prev?.notchFilter != s.notchFilter) {
       await backend.setSoftClip(enabled: s.notchFilter).catchError((_) {});

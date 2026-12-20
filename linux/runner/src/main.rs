@@ -378,6 +378,22 @@ enum ChannelKind {
     OutboundOnly,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FullscreenMode {
+    EntireDisplay,
+    WorkArea,
+}
+
+impl FullscreenMode {
+    fn from_name(value: &str) -> Option<Self> {
+        match value {
+            "entireDisplay" => Some(Self::EntireDisplay),
+            "workArea" => Some(Self::WorkArea),
+            _ => None,
+        }
+    }
+}
+
 struct RunnerState {
     api: &'static FlutterApi,
     window: gtk::ApplicationWindow,
@@ -389,6 +405,9 @@ struct RunnerState {
     pending_open_files: Vec<PathBuf>,
     close_allowed: bool,
     fullscreen_requested: bool,
+    fullscreen_mode: FullscreenMode,
+    fullscreen_restore_maximized: bool,
+    fullscreen_transition_pending: bool,
     last_press: (i32, i32, u32),
 }
 
@@ -470,31 +489,134 @@ unsafe extern "C" fn method_call_handler(
         ChannelKind::Window => match method.as_ref() {
             "isFullscreen" => Some(api.new_bool({
                 let state = shared_state.borrow();
-                state.fullscreen_requested || is_fullscreen(&window)
+                state.fullscreen_requested
+                    || (state.fullscreen_mode == FullscreenMode::EntireDisplay
+                        && is_fullscreen(&window))
             })),
             "toggleFullscreen" => {
-                let currently_fullscreen = {
+                let (currently_fullscreen, mode) = {
                     let state = shared_state.borrow();
-                    state.fullscreen_requested || is_fullscreen(&window)
+                    (
+                        state.fullscreen_requested
+                            || (state.fullscreen_mode == FullscreenMode::EntireDisplay
+                                && is_fullscreen(&window)),
+                        state.fullscreen_mode,
+                    )
                 };
                 let fullscreen = !currently_fullscreen;
-                shared_state.borrow_mut().fullscreen_requested = fullscreen;
+                let restore_maximized = window.is_maximized();
+                {
+                    let mut state = shared_state.borrow_mut();
+                    state.fullscreen_requested = fullscreen;
+                    state.fullscreen_transition_pending = fullscreen;
+                    if fullscreen {
+                        state.fullscreen_restore_maximized = restore_maximized;
+                    }
+                }
+                // Update the Flutter title-bar control immediately. A work-area
+                // fullscreen request can leave an already-maximized window in
+                // exactly the same GDK state, so no window-state event is due.
+                // SAFETY: the channel is owned by the live runner state.
+                unsafe {
+                    api.invoke_bool(window_channel, "onFullscreenChanged", fullscreen);
+                }
                 if fullscreen {
                     // Ask Flutter to remove the rounded-window inset first. The
-                    // matching chrome-channel acknowledgement enters fullscreen
-                    // only after Flutter has painted the edge-to-edge layout.
+                    // matching chrome-channel acknowledgement enters the chosen
+                    // fullscreen mode only after Flutter has painted the layout.
                     // SAFETY: the channel is owned by the live runner state.
                     unsafe { api.invoke_bool(chrome_channel, "setFlush", true) };
                 } else {
-                    // If the request was cancelled before Flutter acknowledged
-                    // the layout change, GTK may never emit a state event. Reset
-                    // the inset explicitly in that case.
-                    if !is_fullscreen(&window) {
+                    let restore_maximized =
+                        shared_state.borrow().fullscreen_restore_maximized;
+                    match mode {
+                        FullscreenMode::EntireDisplay => {
+                            window.unfullscreen();
+                            let next_window = window.clone();
+                            // GTK restores the state that existed when its
+                            // fullscreen request was made. Reapply the state
+                            // from before app fullscreen, including after a
+                            // switch from work-area to entire-display mode.
+                            glib::idle_add_local_once(move || {
+                                if restore_maximized {
+                                    next_window.maximize();
+                                } else {
+                                    next_window.unmaximize();
+                                }
+                            });
+                        }
+                        FullscreenMode::WorkArea => {
+                            if is_fullscreen(&window) {
+                                // This can happen when the preference was
+                                // changed from entire-display mode and the
+                                // native unfullscreen request is still pending.
+                                window.unfullscreen();
+                                let next_window = window.clone();
+                                glib::idle_add_local_once(move || {
+                                    if restore_maximized {
+                                        next_window.maximize();
+                                    } else {
+                                        next_window.unmaximize();
+                                    }
+                                });
+                            } else if !restore_maximized {
+                                window.unmaximize();
+                            }
+                        }
+                    }
+                    // A request cancelled before GTK acknowledged the layout
+                    // change may not produce a window-state event. Keep the
+                    // inset until the native window is no longer edge-to-edge.
+                    if !is_edge_to_edge(&window) {
                         // SAFETY: the channel is owned by the live runner state.
                         unsafe { api.invoke_bool(chrome_channel, "setFlush", false) };
                     }
-                    // Otherwise keep the inset disabled until GTK confirms exit.
-                    window.unfullscreen();
+                }
+                Some(api.new_null())
+            }
+            "setFullscreenMode" => {
+                let mode = unsafe { value_string_argument(api, args) }
+                    .and_then(|value| FullscreenMode::from_name(&value));
+                if let Some(mode) = mode {
+                    let (previous_mode, fullscreen) = {
+                        let mut state = shared_state.borrow_mut();
+                        let previous_mode = state.fullscreen_mode;
+                        if previous_mode != mode {
+                            state.fullscreen_mode = mode;
+                            state.fullscreen_transition_pending = state.fullscreen_requested;
+                        }
+                        (previous_mode, state.fullscreen_requested)
+                    };
+                    if fullscreen && previous_mode != mode {
+                        match (previous_mode, mode) {
+                            (FullscreenMode::EntireDisplay, FullscreenMode::WorkArea) => {
+                                window.unfullscreen();
+                                let next_window = window.clone();
+                                let state_for_maximize = Rc::downgrade(&shared_state);
+                                // Let GTK submit the unfullscreen request before
+                                // requesting maximize into the desktop work area.
+                                // Skip the maximize if the user exits fullscreen
+                                // before this deferred transition is processed.
+                                glib::idle_add_local_once(move || {
+                                    let should_maximize = state_for_maximize
+                                        .upgrade()
+                                        .map(|state| {
+                                            let state = state.borrow();
+                                            state.fullscreen_requested
+                                                && state.fullscreen_mode == FullscreenMode::WorkArea
+                                        })
+                                        .unwrap_or(false);
+                                    if should_maximize {
+                                        next_window.maximize();
+                                    }
+                                });
+                            }
+                            (FullscreenMode::WorkArea, FullscreenMode::EntireDisplay) => {
+                                window.fullscreen();
+                            }
+                            _ => {}
+                        }
+                    }
                 }
                 Some(api.new_null())
             }
@@ -533,12 +655,19 @@ unsafe extern "C" fn method_call_handler(
         ChannelKind::Chrome => match method.as_ref() {
             "getFlush" => Some(api.new_bool(is_edge_to_edge(&window))),
             "fullscreenLayoutReady" => {
-                let should_enter_fullscreen = {
+                let (should_enter_fullscreen, mode) = {
                     let state = shared_state.borrow();
-                    state.fullscreen_requested && !is_fullscreen(&window)
+                    (state.fullscreen_requested, state.fullscreen_mode)
                 };
                 if should_enter_fullscreen {
-                    window.fullscreen();
+                    if !is_fullscreen_for_mode(&window, mode) {
+                        match mode {
+                            FullscreenMode::EntireDisplay => window.fullscreen(),
+                            FullscreenMode::WorkArea => window.maximize(),
+                        }
+                    } else {
+                        shared_state.borrow_mut().fullscreen_transition_pending = false;
+                    }
                 }
                 Some(api.new_null())
             }
@@ -615,6 +744,23 @@ unsafe fn value_string(api: &FlutterApi, args: *mut FlValue, key: &str) -> Optio
         return None;
     }
     // SAFETY: `value` is a non-null value returned by Flutter's map lookup.
+    let raw = unsafe { (api.value_get_string)(value) };
+    if raw.is_null() {
+        return None;
+    }
+    // SAFETY: Flutter returns a NUL-terminated string for string values.
+    Some(
+        unsafe { CStr::from_ptr(raw) }
+            .to_string_lossy()
+            .into_owned(),
+    )
+}
+
+unsafe fn value_string_argument(api: &FlutterApi, value: *mut FlValue) -> Option<String> {
+    if !unsafe { value_has_type(api, value, FL_VALUE_TYPE_STRING) } {
+        return None;
+    }
+    // SAFETY: `value` is the live string argument from the active method call.
     let raw = unsafe { (api.value_get_string)(value) };
     if raw.is_null() {
         return None;
@@ -781,6 +927,39 @@ fn is_fullscreen(window: &gtk::ApplicationWindow) -> bool {
         .unwrap_or(false)
 }
 
+fn is_fullscreen_for_mode(window: &gtk::ApplicationWindow, mode: FullscreenMode) -> bool {
+    window
+        .window()
+        .map(|gdk_window| fullscreen_mode_matches_state(mode, gdk_window.state()))
+        .unwrap_or(false)
+}
+
+fn fullscreen_mode_matches_state(mode: FullscreenMode, state: gdk::WindowState) -> bool {
+    match mode {
+        FullscreenMode::EntireDisplay => state.contains(gdk::WindowState::FULLSCREEN),
+        FullscreenMode::WorkArea => state.contains(gdk::WindowState::MAXIMIZED),
+    }
+}
+
+fn fullscreen_reported_for_state(
+    mode: FullscreenMode,
+    fullscreen_requested: bool,
+    transition_pending: bool,
+    state: gdk::WindowState,
+) -> bool {
+    if transition_pending && fullscreen_requested {
+        return true;
+    }
+
+    match mode {
+        FullscreenMode::EntireDisplay => state.contains(gdk::WindowState::FULLSCREEN),
+        // A normal maximized window must not be mistaken for app fullscreen.
+        FullscreenMode::WorkArea => {
+            fullscreen_requested && state.contains(gdk::WindowState::MAXIMIZED)
+        }
+    }
+}
+
 // A snapped window is tiled, not maximized. GDK exposes both the legacy
 // aggregate flag and per-edge flags; either should remove the rounded shell
 // inset so half- and quarter-tiled windows fill their assigned area.
@@ -834,6 +1013,68 @@ mod window_state_tests {
     fn ordinary_windows_keep_the_rounded_inset() {
         assert!(!is_edge_to_edge_state(WindowState::empty()));
         assert!(!is_edge_to_edge_state(WindowState::FOCUSED));
+    }
+
+    #[test]
+    fn fullscreen_modes_use_the_expected_native_window_state() {
+        assert!(super::fullscreen_mode_matches_state(
+            super::FullscreenMode::EntireDisplay,
+            WindowState::FULLSCREEN,
+        ));
+        assert!(!super::fullscreen_mode_matches_state(
+            super::FullscreenMode::EntireDisplay,
+            WindowState::MAXIMIZED,
+        ));
+        assert!(super::fullscreen_mode_matches_state(
+            super::FullscreenMode::WorkArea,
+            WindowState::MAXIMIZED,
+        ));
+        assert!(!super::fullscreen_mode_matches_state(
+            super::FullscreenMode::WorkArea,
+            WindowState::FULLSCREEN,
+        ));
+    }
+
+    #[test]
+    fn a_normal_maximized_window_is_not_reported_as_app_fullscreen() {
+        assert!(!super::fullscreen_reported_for_state(
+            super::FullscreenMode::WorkArea,
+            false,
+            false,
+            WindowState::MAXIMIZED,
+        ));
+    }
+
+    #[test]
+    fn external_entire_display_fullscreen_is_reported() {
+        assert!(super::fullscreen_reported_for_state(
+            super::FullscreenMode::EntireDisplay,
+            false,
+            false,
+            WindowState::FULLSCREEN,
+        ));
+    }
+
+    #[test]
+    fn work_area_fullscreen_stays_active_during_mode_transition() {
+        assert!(super::fullscreen_reported_for_state(
+            super::FullscreenMode::WorkArea,
+            true,
+            true,
+            WindowState::FULLSCREEN,
+        ));
+        assert!(super::fullscreen_reported_for_state(
+            super::FullscreenMode::WorkArea,
+            true,
+            false,
+            WindowState::MAXIMIZED,
+        ));
+        assert!(!super::fullscreen_reported_for_state(
+            super::FullscreenMode::WorkArea,
+            false,
+            false,
+            WindowState::empty(),
+        ));
     }
 }
 
@@ -906,6 +1147,9 @@ fn create_window(
         pending_open_files: Vec::new(),
         close_allowed: false,
         fullscreen_requested: false,
+        fullscreen_mode: FullscreenMode::EntireDisplay,
+        fullscreen_restore_maximized: false,
+        fullscreen_transition_pending: false,
         last_press: (0, 0, 0),
     }));
 
@@ -979,12 +1223,26 @@ fn create_window(
     let state_for_window = Rc::clone(&state);
     window.connect_window_state_event(move |_window, event| {
         let new_state = event.new_window_state();
-        let fullscreen = new_state.contains(gdk::WindowState::FULLSCREEN);
-        let edge_to_edge = is_edge_to_edge_state(new_state);
-        let (api, window_channel, chrome_channel) = {
+        let (api, window_channel, chrome_channel, fullscreen, edge_to_edge) = {
             let mut state = state_for_window.borrow_mut();
+            let fullscreen = fullscreen_reported_for_state(
+                state.fullscreen_mode,
+                state.fullscreen_requested,
+                state.fullscreen_transition_pending,
+                new_state,
+            );
+            if fullscreen_mode_matches_state(state.fullscreen_mode, new_state) {
+                state.fullscreen_transition_pending = false;
+            }
             state.fullscreen_requested = fullscreen;
-            (state.api, state.window_channel, state.chrome_channel)
+            let edge_to_edge = fullscreen || is_edge_to_edge_state(new_state);
+            (
+                state.api,
+                state.window_channel,
+                state.chrome_channel,
+                fullscreen,
+                edge_to_edge,
+            )
         };
         unsafe {
             api.invoke_bool(window_channel, "onFullscreenChanged", fullscreen);

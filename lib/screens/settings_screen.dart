@@ -1566,6 +1566,20 @@ class _DisplayPane extends ConsumerWidget {
                 value: s.showTitleBar,
                 onChanged: (_) => n.toggleShowTitleBar(),
               ),
+              _Div(),
+              _PickerRow(
+                icon: Icons.fullscreen_rounded,
+                title: tr('display.fullscreen_mode'),
+                subtitle: tr('display.fullscreen_mode_sub'),
+                options: [
+                  tr('display.fullscreen_entire_display'),
+                  tr('display.fullscreen_work_area'),
+                ],
+                selected: s.fullscreenMode.index,
+                onChanged: (i) => n.setFullscreenMode(
+                  FullscreenMode.values[i],
+                ),
+              ),
             ],
             _Div(),
             _ToggleRow(

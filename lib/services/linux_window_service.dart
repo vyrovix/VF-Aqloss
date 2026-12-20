@@ -41,14 +41,17 @@ class LinuxWindowService {
   static Future<void> minimize() => _invoke('minimize');
   static Future<void> toggleFullscreen() => _invoke('toggleFullscreen');
 
+  static Future<void> setFullscreenMode(String mode) =>
+      _invoke('setFullscreenMode', mode);
+
   /// Completes an OS/window-manager close request after the app has shut down.
   static Future<void> allowClose() => _invoke('allowClose');
 
   static Future<void> requestClose() => _invoke('requestClose');
 
-  static Future<void> _invoke(String method) async {
+  static Future<void> _invoke(String method, [Object? arguments]) async {
     try {
-      await _channel.invokeMethod<void>(method);
+      await _channel.invokeMethod<void>(method, arguments);
     } on PlatformException {
       // No-op when a native host is not present.
     } on MissingPluginException {
