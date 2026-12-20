@@ -35,6 +35,11 @@
   "sidebar.quit": "Quit",
   "sidebar.dismiss": "Dismiss",
 
+  "_window": "",
+  "window.minimize": "Minimize",
+  "window.maximize": "Maximize",
+  "window.close": "Close",
+
   "_library": "",
   "library.search": "Search library",
   "library.tracks": "{count} tracks",

@@ -1,11 +1,11 @@
+import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/plugins/plugin_theme.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:aqloss/services/linux_window_service.dart';
 
 class CustomTitleBar extends StatelessWidget {
-  final bool isMaximized;
-  const CustomTitleBar({super.key, required this.isMaximized});
+  const CustomTitleBar({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -32,18 +32,19 @@ class CustomTitleBar extends StatelessWidget {
               children: [
                 const Spacer(),
                 _TitleBarBtn(
+                  tooltip: tr('window.minimize'),
                   icon: Icons.remove_rounded,
                   onTap: LinuxWindowService.minimize,
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
-                  icon: isMaximized
-                      ? Icons.filter_none_rounded
-                      : Icons.crop_square_rounded,
+                  tooltip: tr('window.maximize'),
+                  icon: Icons.crop_square_rounded,
                   onTap: LinuxWindowService.toggleMaximize,
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
+                  tooltip: tr('window.close'),
                   icon: Icons.close_rounded,
                   onTap: LinuxWindowService.requestClose,
                   isClose: true,
@@ -60,11 +61,13 @@ class CustomTitleBar extends StatelessWidget {
 }
 
 class _TitleBarBtn extends StatefulWidget {
+  final String tooltip;
   final IconData icon;
   final VoidCallback onTap;
   final bool isClose;
   final Color onBar;
   const _TitleBarBtn({
+    required this.tooltip,
     required this.icon,
     required this.onTap,
     required this.onBar,
@@ -80,35 +83,39 @@ class _TitleBarBtnState extends State<_TitleBarBtn> {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: SizedBox(
-          width: 36,
-          height: 32,
-          child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 100),
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _hovered
-                    ? widget.isClose
-                          ? const Color(0xFFE81123)
-                          : widget.onBar.withValues(alpha: 0.08)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Icon(
-                widget.icon,
-                size: 12,
-                color: _hovered && widget.isClose
-                    ? Colors.white
-                    : widget.onBar.withValues(alpha: 0.42),
+    return Tooltip(
+      message: widget.tooltip,
+      waitDuration: const Duration(milliseconds: 400),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: SizedBox(
+            width: 36,
+            height: 32,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 100),
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _hovered
+                      ? widget.isClose
+                            ? const Color(0xFFE81123)
+                            : widget.onBar.withValues(alpha: 0.08)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(
+                  widget.icon,
+                  size: 12,
+                  color: _hovered && widget.isClose
+                      ? Colors.white
+                      : widget.onBar.withValues(alpha: 0.42),
+                ),
               ),
             ),
           ),

@@ -44,7 +44,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _route = 0;
-  bool _isMaximized = false;
   bool _sidebarCollapsed = false;
 
   bool get _isDesktop => Platform.isLinux;
@@ -52,10 +51,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    if (_isDesktop) {
-      LinuxWindowService.maximized.addListener(_onWindowStateChanged);
-      _isMaximized = LinuxWindowService.maximized.value;
-    }
     _loadSidebarPref();
     HardwareKeyboard.instance.addHandler(_globalKeyHandler);
   }
@@ -63,16 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_globalKeyHandler);
-    if (_isDesktop) {
-      LinuxWindowService.maximized.removeListener(_onWindowStateChanged);
-    }
     super.dispose();
-  }
-
-  void _onWindowStateChanged() {
-    if (mounted) {
-      setState(() => _isMaximized = LinuxWindowService.maximized.value);
-    }
   }
 
   Future<void> _loadSidebarPref() async {
@@ -332,7 +318,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     linux: Platform.isLinux,
                     showTitleBar: settings.showTitleBar,
                   ))
-                CustomTitleBar(isMaximized: _isMaximized),
+                // F11 fullscreen is separate from work-area maximization.
+                // Keep the title bar for maximized windows, but hide it in fullscreen.
+                ValueListenableBuilder<bool>(
+                  valueListenable: LinuxWindowService.fullscreen,
+                  builder: (context, isFullscreen, _) => isFullscreen
+                      ? const SizedBox.shrink()
+                      : const CustomTitleBar(),
+                ),
               Expanded(
                 child: GlobalSearchOverlay(
                   key: globalSearchKey,
