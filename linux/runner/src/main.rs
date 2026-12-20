@@ -781,8 +781,60 @@ fn is_fullscreen(window: &gtk::ApplicationWindow) -> bool {
         .unwrap_or(false)
 }
 
+// A snapped window is tiled, not maximized. GDK exposes both the legacy
+// aggregate flag and per-edge flags; either should remove the rounded shell
+// inset so half- and quarter-tiled windows fill their assigned area.
+fn is_edge_to_edge_state(state: gdk::WindowState) -> bool {
+    state.intersects(
+        gdk::WindowState::MAXIMIZED
+            | gdk::WindowState::FULLSCREEN
+            | gdk::WindowState::TILED
+            | gdk::WindowState::TOP_TILED
+            | gdk::WindowState::RIGHT_TILED
+            | gdk::WindowState::BOTTOM_TILED
+            | gdk::WindowState::LEFT_TILED,
+    )
+}
+
 fn is_edge_to_edge(window: &gtk::ApplicationWindow) -> bool {
-    window.is_maximized() || is_fullscreen(window)
+    window
+        .window()
+        .map(|gdk_window| is_edge_to_edge_state(gdk_window.state()))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod window_state_tests {
+    use super::is_edge_to_edge_state;
+    use gtk::gdk::WindowState;
+
+    #[test]
+    fn tiled_windows_use_the_edge_to_edge_layout() {
+        for state in [
+            WindowState::TILED,
+            WindowState::TOP_TILED,
+            WindowState::RIGHT_TILED,
+            WindowState::BOTTOM_TILED,
+            WindowState::LEFT_TILED,
+        ] {
+            assert!(
+                is_edge_to_edge_state(state),
+                "GDK tiled states must select the edge-to-edge layout"
+            );
+        }
+    }
+
+    #[test]
+    fn maximized_and_fullscreen_windows_use_the_edge_to_edge_layout() {
+        assert!(is_edge_to_edge_state(WindowState::MAXIMIZED));
+        assert!(is_edge_to_edge_state(WindowState::FULLSCREEN));
+    }
+
+    #[test]
+    fn ordinary_windows_keep_the_rounded_inset() {
+        assert!(!is_edge_to_edge_state(WindowState::empty()));
+        assert!(!is_edge_to_edge_state(WindowState::FOCUSED));
+    }
 }
 
 fn create_window(
@@ -928,7 +980,7 @@ fn create_window(
     window.connect_window_state_event(move |_window, event| {
         let new_state = event.new_window_state();
         let fullscreen = new_state.contains(gdk::WindowState::FULLSCREEN);
-        let edge_to_edge = fullscreen || new_state.contains(gdk::WindowState::MAXIMIZED);
+        let edge_to_edge = is_edge_to_edge_state(new_state);
         let (api, window_channel, chrome_channel) = {
             let mut state = state_for_window.borrow_mut();
             state.fullscreen_requested = fullscreen;
