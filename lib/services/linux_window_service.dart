@@ -7,6 +7,7 @@ class LinuxWindowService {
 
   static const MethodChannel _channel = MethodChannel('aqloss/window');
   static final ValueNotifier<bool> fullscreen = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> maximized = ValueNotifier<bool>(false);
   static Future<void> Function()? onCloseRequested;
   static void Function()? onFocus;
   static bool _initialized = false;
@@ -19,6 +20,9 @@ class LinuxWindowService {
         case 'onFullscreenChanged':
           fullscreen.value = call.arguments == true;
           break;
+        case 'onMaximizedChanged':
+          maximized.value = call.arguments == true;
+          break;
         case 'onCloseRequested':
           await onCloseRequested?.call();
           break;
@@ -30,6 +34,8 @@ class LinuxWindowService {
     try {
       fullscreen.value =
           await _channel.invokeMethod<bool>('isFullscreen') ?? false;
+      maximized.value =
+          await _channel.invokeMethod<bool>('isMaximized') ?? false;
     } on PlatformException {
       // The channel is only available in the bundled Linux runner.
     } on MissingPluginException {
@@ -40,9 +46,7 @@ class LinuxWindowService {
   static Future<void> startDragging() => _invoke('startDragging');
   static Future<void> minimize() => _invoke('minimize');
   static Future<void> toggleFullscreen() => _invoke('toggleFullscreen');
-
-  static Future<void> setFullscreenMode(String mode) =>
-      _invoke('setFullscreenMode', mode);
+  static Future<void> toggleMaximize() => _invoke('toggleMaximize');
 
   /// Completes an OS/window-manager close request after the app has shut down.
   static Future<void> allowClose() => _invoke('allowClose');

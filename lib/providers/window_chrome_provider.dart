@@ -17,10 +17,10 @@ void bindWindowChromeChannel(void Function(bool flush) onFlush) {
       onFlush(flush);
       if (flush) {
         // Wait until the edge-to-edge Flutter layout is actually painted
-        // before GTK begins resizing the window into fullscreen.
+        // before GTK maximizes the window or enters fullscreen.
         WidgetsBinding.instance.scheduleFrame();
         await WidgetsBinding.instance.endOfFrame;
-        await _channel.invokeMethod<void>('fullscreenLayoutReady');
+        await _channel.invokeMethod<void>('windowLayoutReady');
       }
     }
   });

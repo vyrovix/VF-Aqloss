@@ -95,11 +95,6 @@ enum CrossfadeMode { off, short, medium, long }
 
 enum StopAfterMode { off, track, album }
 
-/// Controls whether app fullscreen covers desktop panels or respects them.
-/// The enum order is persisted in preferences; keep it stable when changing
-/// the order presented to users in the settings UI.
-enum FullscreenMode { entireDisplay, workArea }
-
 const _kOutputMode = 'aqloss_output_mode';
 const _kSelectedDeviceId = 'aqloss_selected_device_id';
 const _kReplayGain = 'aqloss_replay_gain';
@@ -148,7 +143,6 @@ const _kArtworkCacheMaxImages = 'aqloss_artwork_cache_max_images';
 const _kLegacyHistorySkipAfterSeconds = 'aqloss_history_skip_after_seconds';
 const _kShowSkippedSongsInHistory = 'aqloss_show_skipped_songs_in_history';
 const _kShowNumberOfSkips = 'aqloss_show_number_of_skips';
-const _kFullscreenMode = 'aqloss_fullscreen_mode';
 
 const artworkCacheMbOptions = [16, 32, 64, 128, 256];
 const artworkCacheImageOptions = [32, 64, 128, 256, 512];
@@ -200,7 +194,6 @@ class SettingsState {
   final bool closeToTray;
   final bool reduceMotion;
   final bool showTitleBar;
-  final FullscreenMode fullscreenMode;
   final String language;
   final int artworkCacheMaxMb;
   final int artworkCacheMaxImages;
@@ -252,7 +245,6 @@ class SettingsState {
     this.closeToTray = true,
     this.reduceMotion = false,
     this.showTitleBar = true,
-    this.fullscreenMode = FullscreenMode.workArea,
     this.language = '',
     this.artworkCacheMaxMb = 64,
     this.artworkCacheMaxImages = 32,
@@ -343,7 +335,6 @@ class SettingsState {
     bool? closeToTray,
     bool? reduceMotion,
     bool? showTitleBar,
-    FullscreenMode? fullscreenMode,
     String? language,
     int? artworkCacheMaxMb,
     int? artworkCacheMaxImages,
@@ -403,7 +394,6 @@ class SettingsState {
     closeToTray: closeToTray ?? this.closeToTray,
     reduceMotion: reduceMotion ?? this.reduceMotion,
     showTitleBar: showTitleBar ?? this.showTitleBar,
-    fullscreenMode: fullscreenMode ?? this.fullscreenMode,
     language: language ?? this.language,
     artworkCacheMaxMb: artworkCacheMaxMb ?? this.artworkCacheMaxMb,
     artworkCacheMaxImages: artworkCacheMaxImages ?? this.artworkCacheMaxImages,
@@ -494,10 +484,6 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       closeToTray: p.getBool(_kCloseToTray) ?? true,
       reduceMotion: p.getBool(_kReduceMotion) ?? false,
       showTitleBar: p.getBool(_kShowTitleBar) ?? true,
-      fullscreenMode: FullscreenMode.values[
-        (p.getInt(_kFullscreenMode) ?? FullscreenMode.workArea.index)
-            .clamp(0, FullscreenMode.values.length - 1)
-      ],
       language: p.getString(_kLanguage) ?? '',
       artworkCacheMaxMb:
           artworkCacheMbOptions.contains(p.getInt(_kArtworkCacheMaxMb))
@@ -585,7 +571,6 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       p.setBool(_kCloseToTray, state.closeToTray),
       p.setBool(_kReduceMotion, state.reduceMotion),
       p.setBool(_kShowTitleBar, state.showTitleBar),
-      p.setInt(_kFullscreenMode, state.fullscreenMode.index),
       p.setString(_kLanguage, state.language),
       p.setInt(_kArtworkCacheMaxMb, state.artworkCacheMaxMb),
       p.setInt(_kArtworkCacheMaxImages, state.artworkCacheMaxImages),
@@ -915,12 +900,6 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   void toggleShowTitleBar() {
     state = state.copyWith(showTitleBar: !state.showTitleBar);
-    _save();
-  }
-
-  void setFullscreenMode(FullscreenMode mode) {
-    if (state.fullscreenMode == mode) return;
-    state = state.copyWith(fullscreenMode: mode);
     _save();
   }
 

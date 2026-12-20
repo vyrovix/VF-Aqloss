@@ -44,7 +44,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _route = 0;
-  bool _isFullscreen = false;
+  bool _isMaximized = false;
   bool _sidebarCollapsed = false;
 
   bool get _isDesktop => Platform.isLinux;
@@ -53,8 +53,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     if (_isDesktop) {
-      LinuxWindowService.fullscreen.addListener(_onWindowStateChanged);
-      _isFullscreen = LinuxWindowService.fullscreen.value;
+      LinuxWindowService.maximized.addListener(_onWindowStateChanged);
+      _isMaximized = LinuxWindowService.maximized.value;
     }
     _loadSidebarPref();
     HardwareKeyboard.instance.addHandler(_globalKeyHandler);
@@ -64,14 +64,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_globalKeyHandler);
     if (_isDesktop) {
-      LinuxWindowService.fullscreen.removeListener(_onWindowStateChanged);
+      LinuxWindowService.maximized.removeListener(_onWindowStateChanged);
     }
     super.dispose();
   }
 
   void _onWindowStateChanged() {
     if (mounted) {
-      setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
+      setState(() => _isMaximized = LinuxWindowService.maximized.value);
     }
   }
 
@@ -332,7 +332,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     linux: Platform.isLinux,
                     showTitleBar: settings.showTitleBar,
                   ))
-                CustomTitleBar(isFullscreen: _isFullscreen),
+                CustomTitleBar(isMaximized: _isMaximized),
               Expanded(
                 child: GlobalSearchOverlay(
                   key: globalSearchKey,

@@ -352,11 +352,6 @@ const kEnglishCopy = <String, String>{
   'display.wave': 'Wave',
   'display.dots': 'Dots',
   'display.classic': 'Classic',
-  'display.fullscreen_mode': 'Fullscreen behaviour',
-  'display.fullscreen_mode_sub':
-      'Choose whether fullscreen covers the whole monitor or respects desktop panels and docks.',
-  'display.fullscreen_entire_display': 'Fullscreen',
-  'display.fullscreen_work_area': 'Work Area',
   'display.accent': 'Accent color',
   'display.accent_sub':
       'Tints interactive elements. Auto picks from album art.',

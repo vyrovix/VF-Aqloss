@@ -98,7 +98,6 @@ Map<String, dynamic> settingsToJson(SettingsState s) => {
   'closeToTray': s.closeToTray,
   'reduceMotion': s.reduceMotion,
   'showTitleBar': s.showTitleBar,
-  'fullscreenMode': s.fullscreenMode.name,
   'language': s.language,
   'artworkCacheMaxMb': s.artworkCacheMaxMb,
   'artworkCacheMaxImages': s.artworkCacheMaxImages,
@@ -228,9 +227,6 @@ SettingsState settingsFromJson(
     closeToTray: _boolOr(json['closeToTray'], true),
     reduceMotion: _boolOr(json['reduceMotion'], false),
     showTitleBar: _boolOr(json['showTitleBar'], true),
-    fullscreenMode:
-        enumByName(FullscreenMode.values, json['fullscreenMode']) ??
-        FullscreenMode.workArea,
     language: _stringOrNull(json['language']) ?? '',
     artworkCacheMaxMb: artworkCacheMbOptions.contains(artworkCacheMaxMb)
         ? artworkCacheMaxMb!

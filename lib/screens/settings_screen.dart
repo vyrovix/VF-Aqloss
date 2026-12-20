@@ -1618,24 +1618,6 @@ class _DisplayPane extends ConsumerWidget {
                 value: s.showTitleBar,
                 onChanged: (_) => n.toggleShowTitleBar(),
               ),
-              _Div(),
-              _PickerRow(
-                icon: Icons.fullscreen_rounded,
-                title: tr('display.fullscreen_mode'),
-                subtitle: tr('display.fullscreen_mode_sub'),
-                options: [
-                  tr('display.fullscreen_work_area'),
-                  tr('display.fullscreen_entire_display'),
-                ],
-                // Keep enum/persistence indexes stable for existing installs,
-                // while presenting Work Area before Fullscreen in the UI.
-                selected: s.fullscreenMode == FullscreenMode.workArea ? 0 : 1,
-                onChanged: (i) => n.setFullscreenMode(
-                  i == 0
-                      ? FullscreenMode.workArea
-                      : FullscreenMode.entireDisplay,
-                ),
-              ),
             ],
           ),
         ],
