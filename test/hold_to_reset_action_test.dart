@@ -23,6 +23,10 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Reset')),
     );
+    // Start the ticker before advancing fake time. Without this initial frame,
+    // the first pump establishes the ticker's start timestamp rather than
+    // advancing the animation by the requested duration.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     final progressFill = tester.widget<FractionallySizedBox>(
       find.byType(FractionallySizedBox),
@@ -87,12 +91,22 @@ void main() {
       ),
     );
 
-    final buttonRect = tester.getRect(find.text('Reset'));
+    final button = find.ancestor(
+      of: find.text('Reset'),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Listener && widget.onPointerMove != null,
+      ),
+    );
+    // The label occupies only the center of the button. Use the Listener's
+    // full hit-test bounds so the pointer really leaves the button surface.
+    final buttonRect = tester.getRect(button);
     final gesture = await tester.startGesture(buttonRect.center);
     await tester.pump(const Duration(milliseconds: 400));
     await gesture.moveTo(Offset(buttonRect.left - 20, buttonRect.center.dy));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
+    await gesture.up();
+    await tester.pump();
 
     expect(resetCount, 0);
   });

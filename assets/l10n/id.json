@@ -37,6 +37,11 @@
   "sidebar.quit": "Keluar",
   "sidebar.dismiss": "Tutup",
 
+  "_window": "",
+  "window.minimize": "Minimalkan",
+  "window.maximize": "Maksimalkan",
+  "window.close": "Tutup",
+
   "_library": "",
   "library.search": "Cari pustaka",
   "library.tracks": "{count} lagu",
